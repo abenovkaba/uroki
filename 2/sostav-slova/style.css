@@ -1,0 +1,78 @@
+/* Тема «Состав слова»: слово как строчка в тетради, знаки морфем рисуются над буквами карандашом.
+   Знаки ребёнка — фиолетовые, готовая разметка — чёрная, как ручкой. */
+body{--c:var(--ru);--cd:var(--rud);--cbg:var(--rubg)}
+
+svg.word{width:100%;height:auto;display:block;margin:0 auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+svg.word text{font-family:var(--body);font-weight:600;font-size:46px;fill:var(--ink)}
+svg.word [data-l],svg.word [data-g],svg.word [data-box]{cursor:pointer}
+.paper{background:var(--card);border-radius:14px;padding:6px 4px;background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
+
+/* уровни */
+.lvl{display:grid;grid-template-columns:64px 1fr 28px;gap:14px;align-items:center;text-align:left;width:100%;border:2px solid var(--line);background:var(--card);border-radius:20px;padding:12px 14px;box-shadow:0 4px 0 var(--line);min-height:88px}
+.lvl:active:not(.locked){transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.lvl .disc{width:64px;height:64px;border-radius:18px;background:var(--c);display:grid;place-items:center;color:#fff}
+.lvl .disc svg{width:48px;height:44px}
+.lvl .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lvl .tx b{font-size:1.08rem;line-height:1.25}
+.lvl .go{color:var(--muted);display:grid;place-items:center}
+.lvl .go svg{width:24px;height:24px}
+.lvl.rec{border-color:var(--c);box-shadow:0 4px 0 var(--cd)}
+.lvl.done .disc{background:var(--gold)}
+.lvl.locked{opacity:.72}
+.lvl.locked .disc{background:var(--soft);color:var(--muted)}
+
+/* урок */
+.ltop{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.cnt{font-weight:800;font-variant-numeric:tabular-nums;color:var(--muted);min-width:44px;text-align:right}
+.helpbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:2px solid var(--accent);background:var(--soft);color:var(--accent);border-radius:18px;padding:12px 14px;font-weight:800;font-size:1.08rem;box-shadow:0 4px 0 var(--accent);min-height:60px}
+.helpbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--accent)}
+.helpbtn .q{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--card);display:grid;place-items:center;font-family:var(--display);font-size:1.15rem;flex:none}
+.board{align-items:stretch;text-align:center;gap:14px}
+.forms{font-size:1.2rem;font-weight:700;line-height:1.4}
+.forms b{color:var(--c)}
+.lead{font-size:.95rem;color:var(--muted);font-weight:600}
+.msg{min-height:1.4em;font-size:.92rem;font-weight:700;color:var(--muted)}
+.wchips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.wchip{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:10px 16px;font-weight:800;font-size:1.15rem;box-shadow:0 3px 0 var(--line);min-height:50px}
+.wchip[aria-pressed="true"]{border-color:var(--accent);background:var(--hl);color:var(--accent);box-shadow:0 3px 0 var(--accent)}
+.wchip.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok);box-shadow:0 3px 0 var(--ok)}
+.wchip.bad{border-color:var(--bad);background:var(--badbg);color:var(--bad);box-shadow:0 3px 0 var(--bad)}
+.wchip.miss{border-color:var(--ok);border-style:dashed;color:var(--ok)}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tool{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:.8rem;box-shadow:0 3px 0 var(--line);min-height:66px;color:var(--ink)}
+.tool svg{height:30px;width:40px}
+.tool[aria-pressed="true"]{border-color:var(--accent);background:var(--hl);color:var(--accent);box-shadow:0 3px 0 var(--accent)}
+.answer{background:var(--card);border-radius:14px;padding:6px}
+.why{font-size:1rem;font-weight:600}
+
+/* подсказка */
+.exbox{border:2px dashed var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.steptext{font-weight:700;min-height:3em}
+.stepdots{display:flex;gap:6px}
+.stepdots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.stepdots i.on{background:var(--accent)}
+.lbl{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* финиш */
+.finish{align-items:center;text-align:center}
+.finish svg.mas{width:120px;height:120px}
+.finish .stars svg{width:40px;height:40px}
+
+/* знаки */
+.sign{display:grid;grid-template-columns:1fr;gap:6px}
+.sign b{color:var(--c)}
+
+/* учитель */
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:none}
+.trow svg.word{max-width:200px;margin:0}
+.hy{font-weight:800;font-size:1.05rem;letter-spacing:.02em;text-align:right}
+.lv{font-size:.75rem;color:var(--muted);font-weight:700;text-align:right}
+.tlist{display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+.trap{color:var(--bad);font-weight:700}
+details.tblock{border:2px solid var(--line);border-radius:16px;background:var(--card)}
+details.tblock summary{padding:12px 14px;font-weight:800;cursor:pointer;min-height:48px}
+details.tblock .in{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.note{border-color:var(--accent);background:var(--hl)}
+.sheet .mascotline svg.mas{width:56px;height:56px}
+.sheet .bubble{font-size:.98rem}

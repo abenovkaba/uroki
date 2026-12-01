@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2 класс · Уроки</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../shared/shell.css">
+<script src="../shared/config.js"></script>
+<script src="../shared/shell.js"></script>
+</head>
+<body class="notabs">
+<main class="wrap">
+  <a class="back" id="back" href="../">‹ Все классы</a>
+  <header class="hello">
+    <span class="eyebrow">Темы по предметам</span>
+    <h1>2 класс</h1>
+  </header>
+  <div id="name"></div>
+  <section class="s-ru" style="display:flex;flex-direction:column;gap:10px">
+    <h2 style="color:var(--c)">Русский язык</h2>
+    <!-- Новая тема: ещё одна ссылка-плитка здесь, data-topic — id темы -->
+    <a class="tilelink" data-topic="sostav-slova" href="sostav-slova/"><span class="num" style="font-size:1.1rem">Аа</span><span class="tx"><b>Состав слова</b><span class="small muted">Окончание, корень, приставка, суффикс</span><span class="st"></span></span><span class="muted" style="width:22px">›</span></a>
+  </section>
+  <section class="s-ma" style="display:flex;flex-direction:column;gap:10px">
+    <h2 style="color:var(--c)">Математика</h2>
+    <a class="tilelink off" aria-disabled="true"><span class="num" style="font-size:1.1rem">12</span><span class="tx"><b>Часы</b><span class="small">скоро</span></span></a>
+  </section>
+</main>
+<script>
+(function(){
+  U.nameUI(U.$('#name'));
+  U.$('#back').href=U.link('../');
+  document.querySelectorAll('[data-topic]').forEach(a=>{
+    a.href=U.link(a.getAttribute('href'));
+    const n=U.starsOf(a.dataset.topic);
+    if(n)a.querySelector('.st').innerHTML=`<span class="small" style="color:var(--gold);font-weight:800">★ ${n}</span>`;
+  });
+  U.initGC();
+})();
+</script>
+</body>
+</html>
