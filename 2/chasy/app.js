@@ -317,7 +317,7 @@ function onKey(k){
   if(CUR.checked)return;const st=CUR.st,n=st.f.length;
   if(k==='bs'){if(st.f[st.act]==='')st.act=Math.max(0,st.act-1);else st.f[st.act]=st.f[st.act].slice(0,-1)}
   else if(k==='nx')st.act=(st.act+1)%n;
-  else{if(st.f[st.act].length>=2)return;st.f[st.act]=(st.f[st.act]==='0'?'':st.f[st.act])+k;
+  else{if(st.f[st.act].length>=2)return;st.f[st.act]+=k;
     const it=CUR.item,one=it.kind==='read'?(st.act===0&&+st.f[0]>=3):(it.kind==='num'&&['сут','нед.','год(а)'].includes(it.fields[st.act].u)&&it.fields.length>1);
     if((st.f[st.act].length>=2||one)&&st.act<n-1)st.act++}
   armNudge();drawBoard();drawCheck();
