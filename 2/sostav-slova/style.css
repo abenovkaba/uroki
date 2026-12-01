@@ -22,11 +22,6 @@ svg.word [data-l],svg.word [data-g],svg.word [data-box]{cursor:pointer}
 .lvl.locked .disc{background:var(--soft);color:var(--muted)}
 
 /* урок */
-.ltop{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
-.cnt{font-weight:800;font-variant-numeric:tabular-nums;color:var(--muted);min-width:44px;text-align:right}
-.helpbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:2px solid var(--accent);background:var(--soft);color:var(--accent);border-radius:18px;padding:12px 14px;font-weight:800;font-size:1.08rem;box-shadow:0 4px 0 var(--accent);min-height:60px}
-.helpbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--accent)}
-.helpbtn .q{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--card);display:grid;place-items:center;font-family:var(--display);font-size:1.15rem;flex:none}
 .board{align-items:stretch;text-align:center;gap:14px}
 .forms{font-size:1.2rem;font-weight:700;line-height:1.4}
 .forms b{color:var(--c)}
@@ -78,20 +73,12 @@ details.tblock .in{padding:0 14px 14px;display:flex;flex-direction:column;gap:10
 .sheet .bubble{font-size:.98rem}
 
 /* кнопка подсказки: залитая, со знаком вопроса; подрагивает, если ребёнок застрял */
-.helpbtn{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 4px 0 var(--accentd);font-size:1.12rem;min-height:64px}
-.helpbtn:active{box-shadow:0 1px 0 var(--accentd)}
-.helpbtn .q{background:#fff;color:var(--accent);width:40px;height:40px;font-size:1.3rem}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .helpbtn{color:#10121C}:root:not([data-theme="light"]) .helpbtn .q{background:#10121C;color:var(--accent)}}
-:root[data-theme="dark"] .helpbtn{color:#10121C} :root[data-theme="dark"] .helpbtn .q{background:#10121C;color:var(--accent)}
 @media (prefers-reduced-motion:no-preference){
-  .helpbtn.nudge{animation:nudge 1.1s ease-in-out 3}
-  @keyframes nudge{0%,100%{transform:none}15%{transform:rotate(-2.5deg) scale(1.03)}30%{transform:rotate(2.5deg) scale(1.03)}45%{transform:rotate(-1.5deg)}60%{transform:none}}
   .finger circle:first-child{animation:tap 1.7s ease-out infinite;transform-box:fill-box;transform-origin:center}
   @keyframes tap{0%{transform:scale(.4);opacity:.5}60%{transform:scale(1.2);opacity:.25}100%{transform:scale(1.4);opacity:0}}
   .tool.tap{animation:toolTap 1.7s ease-out}
   @keyframes toolTap{0%{transform:none}30%{transform:translateY(3px)}60%{transform:none}}
 }
-.helpbtn.nudge{outline:3px solid var(--gold);outline-offset:3px}
 .tut-tools{grid-template-columns:repeat(4,1fr);pointer-events:none}
 .tut-tools .tool{min-height:58px;font-size:.72rem}
 .tool.tap{outline:3px solid var(--gold);outline-offset:2px}

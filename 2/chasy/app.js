@@ -228,18 +228,22 @@ function newTask(){
 function renderLesson(){
   inLesson(true);const id=CUR.id,L=D.levels[id],N=CUR.list.length;
   app().innerHTML=`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="pbar"><i style="width:${CUR.i/N*100}%"></i></div><span class="cnt">${CUR.i+1}/${N}</span></div>
-  <div class="hello"><span class="eyebrow">${lvLabel(id)} · ${esc(L.short)}</span><h2>${esc(taskTitle())}</h2></div>
-  <button type="button" class="helpbtn" id="help"><span class="q">?</span><span>Что нужно сделать?</span></button>
+  <div class="qhead"><span class="lvtag">${lvLabel(id)} · ${esc(L.short)}</span><h2 class="qtitle">${taskTitle()}</h2>
+  <button type="button" class="helpbtn" id="help"><span class="q">?</span><span>Что нужно сделать?</span></button></div>
   <div class="card board" id="board"></div>`;
   $('#quit').onclick=quitSheet;$('#help').onclick=openHelp;
   $('#board').addEventListener('click',onBoard);
   drawBoard();drawCheck();window.scrollTo(0,0);
   if(CUR.i===0&&!lvState(id).runs)nudge(false);else armNudge();
 }
+// Заголовок — сам вопрос задания (HTML: в вопросах бывает <b>).
 function taskTitle(){
   const it=CUR.item;
-  if(it.kind==='set')return`Поставь стрелки: ${fmt(it.show,it.m)}`;
-  return D.levels[CUR.id].task;
+  if(it.kind==='set')return`Поставь стрелки: <b>${esc(fmt(it.show,it.m))}</b>`;
+  if(it.kind==='choice')return it.q;
+  if(it.kind==='cmp')return'Сравни и поставь знак &gt;, &lt; или =';
+  if(it.kind==='num')return'Переведи и запиши ответ';
+  return esc(D.levels[CUR.id].task);
 }
 let NUDGE=null;
 function armNudge(){clearTimeout(NUDGE);NUDGE=setTimeout(()=>nudge(true),15000)}
@@ -263,7 +267,7 @@ function drawBoard(){
     <div class="signs">${['<','=','>'].map(s=>{let cls='';if(CUR.checked){cls=s===it.sign?'ok':(s===st.sel?'bad':'')}return`<button type="button" class="sgn ${cls}" data-s="${s}" aria-pressed="${st.sel===s}">${s==='<'?'&lt;':s==='>'?'&gt;':'='}</button>`}).join('')}</div><p class="msg" id="msg"></p>`;
   }else{
     const v=it.vis||{};
-    h=`<p class="qtext">${v.icon?`<span class="mini big">${ICON[v.icon]}</span>`:''}${it.q}</p>${v.dial?`<div class="dialwrap">${dial(Object.assign({small:true},v.dial))}</div>`:''}${v.elec?elec(v.elec):''}
+    h=`${v.icon?`<div class="scene">${ICON[v.icon]}</div>`:''}${v.dial?`<div class="dialwrap">${dial(Object.assign({small:true},v.dial))}</div>`:''}${v.elec?elec(v.elec):''}
     <div class="opts">${it.opts.map((o,k)=>{let cls='';if(CUR.checked){cls=o.ok?'ok':(st.sel===k?'bad':'')}return`<button type="button" class="opt ${cls}" data-o="${k}" aria-pressed="${st.sel===k}">${esc(o.t)}</button>`}).join('')}</div><p class="msg" id="msg"></p>`;
   }
   $('#board').innerHTML=h;

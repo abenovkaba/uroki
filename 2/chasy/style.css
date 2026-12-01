@@ -41,15 +41,7 @@ svg.dial.drag.grab{cursor:grabbing}
 .lvl.locked .disc{background:var(--soft);color:var(--muted)}
 
 /* урок */
-.ltop{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
-.cnt{font-weight:800;font-variant-numeric:tabular-nums;color:var(--muted);min-width:44px;text-align:right}
 .inlesson .wrap{gap:12px}
-.inlesson .hello h2{font-size:1.05rem}
-.helpbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:2px solid var(--accent);background:var(--accent);color:#fff;border-radius:18px;padding:10px 14px;font-weight:800;font-size:1.1rem;box-shadow:0 4px 0 var(--accentd);min-height:58px}
-.helpbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--accentd)}
-.helpbtn .q{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--accent);display:grid;place-items:center;font-family:var(--display);font-size:1.25rem;flex:none}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .helpbtn{color:#10121C}:root:not([data-theme="light"]) .helpbtn .q{background:#10121C;color:var(--accent)}}
-:root[data-theme="dark"] .helpbtn{color:#10121C} :root[data-theme="dark"] .helpbtn .q{background:#10121C;color:var(--accent)}
 .board{align-items:stretch;text-align:center;gap:12px;padding:14px 12px}
 .msg{min-height:1.4em;font-size:.92rem;font-weight:700;color:var(--muted)}
 .qtext{font-size:1.15rem;font-weight:700;line-height:1.4}
@@ -124,7 +116,4 @@ details.tblock .in{padding:0 14px 14px;display:flex;flex-direction:column;gap:10
 
 /* кнопка подсказки подрагивает, если ребёнок застрял */
 @media (prefers-reduced-motion:no-preference){
-  .helpbtn.nudge{animation:nudge 1.1s ease-in-out 3}
-  @keyframes nudge{0%,100%{transform:none}15%{transform:rotate(-2.5deg) scale(1.03)}30%{transform:rotate(2.5deg) scale(1.03)}45%{transform:rotate(-1.5deg)}60%{transform:none}}
 }
-.helpbtn.nudge{outline:3px solid var(--gold);outline-offset:3px}

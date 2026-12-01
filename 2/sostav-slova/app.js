@@ -150,8 +150,8 @@ function newTask(){
 function renderLesson(){
   inLesson(true);const l=CUR.l,L=D.levels[l],N=CUR.list.length;
   app().innerHTML=`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="pbar"><i style="width:${CUR.i/N*100}%"></i></div><span class="cnt">${CUR.i+1}/${N}</span></div>
-  <div class="hello"><span class="eyebrow">Уровень ${l+1} · ${esc(L.name)}</span><h2>${esc(L.task)}</h2></div>
-  <button type="button" class="helpbtn" id="help"><span class="q">?</span><span>Что нужно сделать?</span></button>
+  <div class="qhead"><span class="lvtag">Уровень ${l+1} · ${esc(L.name)}</span><h2 class="qtitle">${esc(L.task)}</h2>
+  <button type="button" class="helpbtn" id="help"><span class="q">?</span><span>Что нужно сделать?</span></button></div>
   <div class="card board" id="board"></div>`;
   $('#quit').onclick=quitSheet;$('#help').onclick=openHelp;
   $('#board').addEventListener('click',onBoard);
