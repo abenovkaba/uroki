@@ -117,3 +117,4 @@ details.tblock .in{padding:0 14px 14px;display:flex;flex-direction:column;gap:10
 /* кнопка подсказки подрагивает, если ребёнок застрял */
 @media (prefers-reduced-motion:no-preference){
 }
+svg.dial text.num24{font-family:var(--body);font-weight:800;font-size:11.5px;fill:var(--ma)}

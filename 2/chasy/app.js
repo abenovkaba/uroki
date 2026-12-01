@@ -45,13 +45,16 @@ function dial(o){
   if(o.arc){const[a0,a1]=o.arc;if(a1>a0){const[x0,y0]=pol(90,a0*6),[x1,y1]=pol(90,a1*6);g+=`<path d="M${x0} ${y0} A90 90 0 ${(a1-a0)>30?1:0} 1 ${x1} ${y1}" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" opacity=".75"/>`}}
   for(let i=0;i<60;i++){const big=i%5===0,[x0,y0]=pol(big?81:86,i*6),[x1,y1]=pol(93,i*6);g+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="${big?3.2:1.4}" stroke-linecap="round"/>`}
   for(let k=1;k<=12;k++){const[x,y]=pol(66,k*30);g+=`<text x="${x}" y="${(+y+8).toFixed(2)}" text-anchor="middle" class="num">${k}</text>`}
+  // второй круг 13–24, как на часах в учебнике (стр. 104)
+  if(o.ring!==false){g+=`<circle cx="100" cy="100" r="53" fill="var(--mabg)" opacity=".9"/>`;
+    for(let k=1;k<=12;k++){const[x,y]=pol(45,k*30);g+=`<text x="${x}" y="${(+y+4.5).toFixed(2)}" text-anchor="middle" class="num24">${k+12}</text>`}}
   const glow=c=>`stroke="var(--gold)" stroke-width="${c}" opacity=".85" stroke-linecap="round"`;
   if(o.ghost){const G=handPaths(o.ghost.h,o.ghost.m);
-    g+=`<g opacity=".35"><line x1="100" y1="100" x2="100" y2="58" stroke="var(--ok)" stroke-width="9" stroke-linecap="round" transform="${G.hour}"/><line x1="100" y1="100" x2="100" y2="20" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" transform="${G.minute}"/></g>`}
+    g+=`<g opacity=".35"><line x1="100" y1="100" x2="100" y2="68" stroke="var(--ok)" stroke-width="9" stroke-linecap="round" transform="${G.hour}"/><line x1="100" y1="100" x2="100" y2="20" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" transform="${G.minute}"/></g>`}
   const hh=o.hl==='hour'||o.hl==='both',mh=o.hl==='minute'||o.hl==='both';
-  g+=`<g class="hand-h" transform="${T.hour}">${hh?`<line x1="100" y1="108" x2="100" y2="58" ${glow(17)}/>`:''}<line x1="100" y1="110" x2="100" y2="58" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/></g>`;
+  g+=`<g class="hand-h" transform="${T.hour}">${hh?`<line x1="100" y1="108" x2="100" y2="68" ${glow(17)}/>`:''}<line x1="100" y1="110" x2="100" y2="68" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/></g>`;
   g+=`<g class="hand-m" transform="${T.minute}">${mh?`<line x1="100" y1="112" x2="100" y2="20" ${glow(13)}/>`:''}<line x1="100" y1="114" x2="100" y2="20" stroke="var(--ma)" stroke-width="5" stroke-linecap="round"/>${o.drag?'<circle cx="100" cy="26" r="9" fill="var(--ma)" opacity=".35"/>':''}</g>`;
-  if(o.drag)g+=`<g class="hand-h-knob" transform="${T.hour}"><circle cx="100" cy="64" r="11" fill="var(--ink)" opacity=".22"/></g>`;
+  if(o.drag)g+=`<g class="hand-h-knob" transform="${T.hour}"><circle cx="100" cy="72" r="9" fill="var(--ink)" opacity=".22"/></g>`;
   g+=`<circle cx="100" cy="100" r="7" fill="var(--ink)"/><circle cx="100" cy="100" r="2.5" fill="var(--card)"/>`;
   return`<svg class="dial ${o.small?'small':''} ${o.drag?'drag':''}" ${o.id?`id="${o.id}"`:''} viewBox="0 0 200 200" role="img" aria-label="Часы">${g}</svg>`;
 }
@@ -65,16 +68,25 @@ const pad2=n=>String(n).padStart(2,'0');
 /* ---------- генераторы заданий: 10 разных на урок ---------- */
 function uniq(gen,n,key){const out=[],seen=new Set();let guard=0;while(out.length<n&&guard++<500){const it=gen(out.length);const k=key(it);if(!seen.has(k)){seen.add(k);out.push(it)}}return out}
 const GEN={
-  a1:()=>uniq(i=>({kind:'read',h:rnd(1,12),m:i%2?30:0}),10,t=>t.h+':'+t.m),
-  a2:()=>uniq(()=>({kind:'read',h:rnd(1,12),m:pick([5,10,15,20,25,35,40,45,50,55])}),10,t=>t.h+':'+t.m),
-  a3:()=>uniq(()=>{let m;do{m=rnd(1,59)}while(m%5===0);return{kind:'read',h:rnd(1,12),m}},10,t=>t.h+':'+t.m),
-  a4:()=>uniq(i=>{const h=rnd(1,12),m=pick([0,5,10,15,20,25,30,35,40,45,50,55]);const day=i>=7&&h<=10;return{kind:'set',h,m,show:day?h+12:h}},10,t=>t.h+':'+t.m),
+  a1:()=>mix24(uniq(i=>({kind:'read',h:rnd(1,12),m:i%2?30:0}),10,t=>t.h+':'+t.m)),
+  a2:()=>mix24(uniq(()=>({kind:'read',h:rnd(1,12),m:pick([5,10,15,20,25,35,40,45,50,55])}),10,t=>t.h+':'+t.m)),
+  a3:()=>mix24(uniq(()=>{let m;do{m=rnd(1,59)}while(m%5===0);return{kind:'read',h:rnd(1,12),m}},10,t=>t.h+':'+t.m)),
+  a4:()=>uniq(i=>{const pm=i%2===1,h=pm?rnd(1,10):rnd(1,12),m=pick([0,5,10,15,20,25,30,35,40,45,50,55]);return{kind:'set',h,m,show:pm?h+12:h}},10,t=>t.h+':'+t.m),
   a5:()=>uniq(i=>[genScene,genElec,genConv][i%3](),10,t=>t.key),
   a6:()=>uniq(i=>genSpoken(i%2===0),10,t=>t.key),
   b1:()=>shuffle(D.b1items.slice()).slice(0,10).map(x=>({kind:'choice',key:x.q,q:esc(x.q),opts:shuffle(x.opts.map(o=>({t:o,ok:o===x.a}))),why:D.b1why[x.q]||'',label:x.q})),
   b2:()=>uniq(i=>genConvert(i),10,t=>t.key),
   b3:()=>{const signs=shuffle(['<','<','<','>','>','>','=','=','=',pick(['<','>'])]);return uniq(i=>genCompare(signs[i]),10,t=>t.key)}
 };
+// Половина заданий «Который час?» — с подсказкой «сейчас день / вечер»: тогда ответ нужен в 24-часовом виде (13–22 ч).
+function mix24(list){
+  const idx=shuffle(list.map((_,i)=>i)).slice(0,5);
+  idx.forEach(i=>{const it=list[i];if(it.h>10){it.h=rnd(1,10);it.m=it.m}
+    const H=it.h+12,part=H<=16?'день':'вечер';Object.assign(it,{need24:true,H,part,icon:part==='день'?'sun':'moon'})});
+  // разные задания: без повторов после замены часа
+  const seen=new Set();list.forEach(it=>{let k=it.h+':'+it.m;while(seen.has(k)){it.h=it.h%10+1;if(it.need24){it.H=it.h+12;it.part=it.H<=16?'день':'вечер';it.icon=it.part==='день'?'sun':'moon'}k=it.h+':'+it.m}seen.add(k)});
+  return list;
+}
 function genScene(){
   const sc=pick(D.a5scenes),H=pick(sc.hours),m=pick([0,0,30]),h=h12(H);
   const alt=H>=12?H-12:H+12,third=H+1;
@@ -184,7 +196,7 @@ function greetText(){
 }
 const discFor=id=>{
   const L={a1:{h:3,m:0},a2:{h:10,m:10},a3:{h:4,m:39},a4:{h:7,m:20},a5:{h:8,m:0},a6:{h:9,m:40}}[id];
-  if(L)return dial(Object.assign({small:true},L));
+  if(L)return dial(Object.assign({small:true,ring:false},L));
   return`<span class="disctx">${{b1:'24 ч',b2:'ч → мин',b3:'&gt; &lt; ='}[id]}</span>`;
 };
 function renderLevels(){
@@ -243,6 +255,7 @@ function taskTitle(){
   if(it.kind==='choice')return it.q;
   if(it.kind==='cmp')return'Сравни и поставь знак &gt;, &lt; или =';
   if(it.kind==='num')return'Переведи и запиши ответ';
+  if(it.kind==='read'&&it.need24)return`Сейчас <b>${it.part}</b>. Который час?`;
   return esc(D.levels[CUR.id].task);
 }
 let NUDGE=null;
@@ -256,7 +269,7 @@ function fieldsHTML(units,vals,act,locked){
 function drawBoard(){
   const it=CUR.item,st=CUR.st;let h='';
   if(it.kind==='read'){
-    h=`<div class="dialwrap">${dial({h:it.h,m:it.m})}</div>${fieldsHTML(['ч','мин'],st.f,st.act,CUR.checked)}<p class="msg" id="msg">${CUR.checked?'':'Набери ответ на цифрах внизу.'}</p>`;
+    h=`${it.need24?`<div class="scene">${ICON[it.icon]}</div>`:''}<div class="dialwrap">${dial({h:it.h,m:it.m})}</div>${fieldsHTML(['ч','мин'],st.f,st.act,CUR.checked)}<p class="msg" id="msg">${CUR.checked?'':'Набери ответ на цифрах внизу.'}</p>`;
   }else if(it.kind==='set'){
     const t=st.t;h=`<div class="dialwrap">${dial({h:Math.floor(t/60),m:t%60,drag:!CUR.checked,id:'dset'})}</div><p class="msg" id="msg">${CUR.checked?'':st.moved?'Когда стрелки на месте, нажми «Проверить».':'Тяни длинную стрелку пальцем, потом короткую.'}</p>`;
   }else if(it.kind==='num'){
@@ -350,9 +363,16 @@ function grade(){
   const it=CUR.item,st=CUR.st;
   if(it.kind==='read'){
     const H=+st.f[0],M=st.f[1]===''?0:+st.f[1];
-    const ok=M===it.m&&H>=0&&H<=23&&H%12===it.h%12;
     const alt=it.h===12?0:it.h+12;
-    return{ok,why:ok?'':readWhy(it,H,M),ans:dial({h:it.h,m:it.m,small:true}),ansText:`${fmt(it.h,it.m)} или ${fmt(alt,it.m)}`};
+    if(it.need24){
+      const ok=M===it.m&&H===it.H;
+      let why='';
+      if(!ok){why=(H%12===it.h%12&&M===it.m)?`Сейчас ${it.part}, а после 12 ч часы считают дальше: ${it.h} + 12 = ${it.H}. На часах это число во внутреннем круге рядом с ${it.h}.`:readWhy(it,H,M)+` Сейчас ${it.part}: ${it.h} + 12 = ${it.H}.`}
+      return{ok,why,ans:dial({h:it.h,m:it.m,small:true}),ansText:fmt(it.H,it.m)};
+    }
+    const ok=M===it.m&&H>=0&&H<=23&&H%12===it.h%12;
+    return{ok,why:ok?'':readWhy(it,H,M),ans:dial({h:it.h,m:it.m,small:true}),ansText:`${fmt(it.h,it.m)} или ${fmt(alt,it.m)}`,
+      note:ok?`Можно записать и так: ${H<12&&H!==0?fmt(alt,it.m):fmt(it.h,it.m)}.`:''};
   }
   if(it.kind==='set'){
     const t=st.t,H=Math.floor(t/60),M=t%60,want=(it.h%12)*60+it.m,ok=t===want;
@@ -374,7 +394,7 @@ function grade(){
 function check(){
   if(CUR.checked||!canCheck())return;
   const r=grade();CUR.checked=true;clearTimeout(NUDGE);
-  const lab=CUR.item.label||fmt(CUR.item.show||CUR.item.h,CUR.item.m);
+  const lab=CUR.item.label||fmt(CUR.item.show||CUR.item.H||CUR.item.h,CUR.item.m);
   // ответ после подсказки не засчитывается как правильный, задание помечается «с подсказкой»
   if(CUR.helped){CUR.hinted.push(lab);S.hints[lab]=(S.hints[lab]||0)+1}
   if(r.ok&&!CUR.helped)CUR.ok++;else if(!r.ok){CUR.wrong.push(lab);S.errs[lab]=(S.errs[lab]||0)+1}
@@ -382,6 +402,7 @@ function check(){
   drawBoard();
   const last=CUR.i>=CUR.list.length-1,cb=$('#checkbar');cb.className='checkbar '+(r.ok?'ok':'bad');
   $('#checkin').innerHTML=`<div class="verdict">${mascot(r.ok?'happy':'think')}<span class="v">${r.ok?(CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):'Посмотри, как правильно'}</span></div>
+   ${r.ok&&r.note?`<p class="why">${esc(r.note)}</p>`:''}
    ${r.ok&&CUR.helped?'<p class="why">Задание с подсказкой не идёт в зачёт. Следующее попробуй сам, и оно засчитается.</p>':''}
    ${r.ok?'':`<div class="answer">${r.ans||''}<p class="anst">${esc(r.ansText)}</p></div><p class="why">${esc(r.why)}</p>${CUR.helped?'':'<p class="small muted">Если задание непонятно, нажми «Что нужно сделать?».</p>'}`}
    <button type="button" class="btn wide" id="next">${last?'Закончить':'Дальше'}</button>`;
@@ -434,7 +455,8 @@ function sameAsTask(ex,it){
 let HELP=null;
 function openHelp(){
   const id=CUR.id,H=D.help[id];
-  const pool=H.examples.filter(e=>!sameAsTask(e,CUR.item));
+  let pool=H.examples.filter(e=>!sameAsTask(e,CUR.item));
+  if(CUR.item.kind==='read'){const same=pool.filter(e=>!!e.need24===!!CUR.item.need24);if(same.length)pool=same}
   HELP={id,ex:pick(pool.length?pool:H.examples),k:0};
   if(!CUR.checked){CUR.helped=true;clearTimeout(NUDGE);const b=$('#help');if(b)b.classList.remove('nudge')}
   ev('help',id);drawHelp();
@@ -492,7 +514,7 @@ function renderMe(){
 
 /* ---------- УЧИТЕЛЬ (#teacher) ---------- */
 function sampleText(it){
-  if(it.kind==='read')return`часы показывают ${fmt(it.h,it.m)} → ответ «${fmt(it.h,it.m)}» или «${fmt(it.h===12?0:it.h+12,it.m)}»`;
+  if(it.kind==='read')return it.need24?`«Сейчас ${it.part}», часы показывают ${fmt(it.h,it.m)} → ответ «${fmt(it.H,it.m)}»`:`часы показывают ${fmt(it.h,it.m)} → ответ «${fmt(it.h,it.m)}» или «${fmt(it.h===12?0:it.h+12,it.m)}»`;
   if(it.kind==='set')return`поставить стрелки на ${fmt(it.show,it.m)}`;
   if(it.kind==='num')return it.label;
   if(it.kind==='cmp')return`${it.left} * ${it.right} → ${it.sign}`;
@@ -506,7 +528,7 @@ function renderTeacher(){
   <div class="card note"><p>${esc(D.teacherNote)}</p></div>
   <div class="card"><p class="small"><b>Сделано по учебнику:</b> ${esc(D.source)}.</p>
    <p class="small">Два раздела, оба открыты сразу. Внутри раздела следующий уровень открывается после 7 верных ответов из 10. В уроке 10 заданий, 5–10 минут; задания каждый раз новые. В каждом задании есть кнопка «Что нужно сделать?»: она объясняет задание простыми словами и показывает пример по шагам на другом времени или числе, но не даёт ответ. Если ребёнок открыл подсказку, ответ не засчитывается и помечается «с подсказкой».</p>
-   <p class="small">Время пишется как в учебнике: «4 ч 39 мин». По циферблату засчитываются оба ответа: «4 ч» и «16 ч». Стрелки ребёнку называются так: короткая стрелка показывает часы, длинная — минуты (слов «часовая/минутная» в учебнике нет). Части суток в заданиях: утро 6–10 ч, день 13–16 ч, вечер 18–22 ч, ночь 1–3 ч — границ учебник не задаёт, поэтому спорных часов в заданиях нет. Все числа в пределах 100.</p></div>
+   <p class="small">Время пишется как в учебнике: «4 ч 39 мин». На всех циферблатах, как на часах в учебнике (стр. 104), есть внутренний круг с числами 13–24. В уровнях А1–А3 половина заданий без подсказки о времени суток — там засчитываются оба ответа («4 ч» и «16 ч»), после верного ответа показывается вторая запись; в другой половине написано «Сейчас день / вечер», и нужен ответ в 24-часовом виде (13–22 ч). В А4 половина заданий — время после полудня (например, «поставь 19 ч 20 мин»). Стрелки ребёнку называются так: короткая стрелка показывает часы, длинная — минуты (слов «часовая/минутная» в учебнике нет). Части суток в заданиях: утро 6–10 ч, день 13–16 ч, вечер 18–22 ч, ночь 1–3 ч — границ учебник не задаёт, поэтому спорных часов в заданиях нет. Все числа в пределах 100.</p></div>
   ${D.sections.map(sec=>`<h2>${esc(sec.name)} <span class="small muted">· ${sec.codes.join(', ')}</span></h2>
    ${sec.levels.map(id=>{const L=D.levels[id],H=D.help[id];const sm=GEN[id]().slice(0,4);
    return`<details class="tblock" ${id==='a1'?'open':''}><summary>${lvLabel(id)}. ${esc(L.name)} <span class="small muted">· ${esc(L.code)} · ${esc(L.pages)}</span></summary><div class="in">
