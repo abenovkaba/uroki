@@ -7,8 +7,8 @@ const {$,esc,I,mascot}=U;
 let D=null,WORD={},S=null,tab='levels',CUR=null;
 
 /* ---------- прогресс темы ---------- */
-const def=()=>({lv:{},errs:{},unlockAll:false});
-function load(){S=Object.assign(def(),U.getJ('t:'+TOPIC.id,{}))}
+const def=()=>({lv:{},errs:{},hints:{},tut4:false,unlockAll:false});
+function load(){S=Object.assign(def(),U.getJ('t:'+TOPIC.id,{}));S.hints=S.hints||{}}
 function save(){U.setJ('t:'+TOPIC.id,S);U.setStars(TOPIC.id,totalStars())}
 const lvState=l=>S.lv[l]||{best:0,stars:0,done:false,runs:0};
 const totalStars=()=>Object.values(S.lv).reduce((a,x)=>a+(x.stars||0),0);
@@ -53,6 +53,7 @@ function wordSVG(w,o){
     if(!lk)g+=`<rect data-g="${gi}" x="${x-C/2}" y="102" width="${C}" height="44" fill="transparent"><title>Разрезать здесь</title></rect>`}}
   if(o.tapL)L.forEach((ch,i)=>{g+=`<rect data-l="${i}" x="${X(i)}" y="0" width="${C}" height="102" fill="transparent"/>`});
   if(o.tapBox)g+=`<rect data-box="1" x="${X(n)}" y="0" width="${C}" height="102" fill="transparent"/>`;
+  if(o.finger){const f=o.finger,fx=f.g!=null?X(f.g):f.box?X(n)+C/2:X(f.l)+C/2,fy=f.g!=null?124:72;g+=`<g class="finger" transform="translate(${fx} ${fy})"><circle r="20" fill="var(--accent)" opacity=".22"/><circle r="8" fill="var(--accent)"/></g>`}
   const label=o.label||w;
   return`<svg class="word" viewBox="0 0 ${W} ${H}" style="max-width:${Math.round(W*(o.sc||1.25))}px" role="img" aria-label="${esc(label)}">${g}</svg>`;
 }
@@ -118,11 +119,12 @@ function renderSigns(){
 /* ---------- УРОК ---------- */
 function startLevel(l){
   const items=shuffle(D.levels[l].items.slice()).slice(0,10);
-  CUR={l,list:items,i:0,ok:0,wrong:[]};ev('start',l+1);newTask();
+  CUR={l,list:items,i:0,ok:0,wrong:[],hinted:[]};ev('start',l+1);newTask();
+  if(l===3&&!S.tut4){S.tut4=true;save();tutorialSheet()}
 }
 function taskWord(l,it){return l===0?it.word:l===1?it.mark:it}
 function newTask(){
-  const l=CUR.l,it=CUR.list[CUR.i],w=taskWord(l,it),n=[...w].length;CUR.item=it;CUR.word=w;CUR.checked=false;
+  const l=CUR.l,it=CUR.list[CUR.i],w=taskWord(l,it),n=[...w].length;CUR.item=it;CUR.word=w;CUR.checked=false;CUR.helped=false;
   if(l===0)CUR.st={sel:null};
   else if(l===1)CUR.st={pick:new Set(),a:null,b:null,opts:shuffle(it.options.map(o=>o.w))};
   else if(l===2){const r=ranges(w).list.find(x=>x.t==='root');const locked=new Set([r.a,r.b+1].filter(g=>g>0&&g<n));
@@ -134,12 +136,18 @@ function renderLesson(){
   inLesson(true);const l=CUR.l,L=D.levels[l],N=CUR.list.length;
   app().innerHTML=`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="pbar"><i style="width:${CUR.i/N*100}%"></i></div><span class="cnt">${CUR.i+1}/${N}</span></div>
   <div class="hello"><span class="eyebrow">Уровень ${l+1} · ${esc(L.name)}</span><h2>${esc(L.task)}</h2></div>
-  <button type="button" class="helpbtn" id="help"><span class="q">?</span>Что нужно сделать?</button>
+  <button type="button" class="helpbtn" id="help"><span class="q">?</span><span>Что нужно сделать?</span></button>
   <div class="card board" id="board"></div>`;
   $('#quit').onclick=quitSheet;$('#help').onclick=openHelp;
   $('#board').addEventListener('click',onBoard);
   drawBoard();drawCheck();window.scrollTo(0,0);
+  // первое задание первого урока уровня: кнопка подсказки привлекает внимание сразу
+  if(CUR.i===0&&!lvState(l).runs)nudge(false);else armNudge();
 }
+/* Если ребёнок долго ничего не делает, кнопка «Что нужно сделать?» подрагивает и под словом появляется напоминание. */
+let NUDGE=null;
+function armNudge(){clearTimeout(NUDGE);NUDGE=setTimeout(()=>nudge(true),15000)}
+function nudge(withText){const b=$('#help');if(!b||!CUR||CUR.checked||CUR.helped)return;b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');if(withText)say('Не понятно, что делать? Нажми «Что нужно сделать?» вверху.')}
 const KID='var(--accent)';
 function drawBoard(){
   const l=CUR.l,st=CUR.st,w=CUR.word,it=CUR.item,n=[...w].length;let h='';
@@ -188,7 +196,7 @@ function onBoard(e){
       if(l===3&&sg[0]===0&&sg[1]===n-1&&st.tool!=='erase'&&!note)note='Сначала разрежь слово: нажми на кружок между буквами.';
     }
   }
-  drawBoard();if(note)say(note);else if(l===1&&st.a!==null&&st.b===null)say('Теперь нажми на последнюю букву корня.');
+  armNudge();drawBoard();if(note)say(note);else if(l===1&&st.a!==null&&st.b===null)say('Теперь нажми на последнюю букву корня.');
   drawCheck();
 }
 function canCheck(){
@@ -234,13 +242,16 @@ function grade(){
 }
 function check(){
   if(CUR.checked||!canCheck())return;
-  const r=grade();CUR.checked=true;
-  if(r.ok)CUR.ok++;else{CUR.wrong.push(CUR.word);S.errs[CUR.word]=(S.errs[CUR.word]||0)+1}
+  const r=grade();CUR.checked=true;clearTimeout(NUDGE);
+  // ответ после подсказки не засчитывается как правильный, задание помечается «с подсказкой»
+  if(CUR.helped){CUR.hinted.push(CUR.word);S.hints[CUR.word]=(S.hints[CUR.word]||0)+1}
+  if(r.ok&&!CUR.helped)CUR.ok++;else if(!r.ok){CUR.wrong.push(CUR.word);S.errs[CUR.word]=(S.errs[CUR.word]||0)+1}
   U.logDay(TOPIC.id);save();
   drawBoard();
   const last=CUR.i>=CUR.list.length-1,cb=$('#checkbar');cb.className='checkbar '+(r.ok?'ok':'bad');
-  $('#checkin').innerHTML=`<div class="verdict">${mascot(r.ok?'happy':'think')}<span class="v">${r.ok?esc(pick(D.praise)):'Посмотри, как правильно'}</span></div>
-   ${r.ok?'':`<div class="answer">${r.ans}</div><p class="why">${esc(r.why)}</p>`}
+  $('#checkin').innerHTML=`<div class="verdict">${mascot(r.ok?'happy':'think')}<span class="v">${r.ok?(CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):'Посмотри, как правильно'}</span></div>
+   ${r.ok&&CUR.helped?'<p class="why">Задание с подсказкой не идёт в зачёт. Следующее попробуй сам, и оно засчитается.</p>':''}
+   ${r.ok?'':`<div class="answer">${r.ans}</div><p class="why">${esc(r.why)}</p>${CUR.helped?'':'<p class="small muted">Если задание непонятно, нажми «Что нужно сделать?».</p>'}`}
    <button type="button" class="btn wide" id="next">${last?'Закончить':'Дальше'}</button>`;
   $('#next').onclick=()=>{CUR.i++;if(CUR.i>=CUR.list.length)finish();else newTask()};
 }
@@ -251,13 +262,14 @@ function finish(){
   ev('finish',l+1);
   inLesson(false);$('#nav').hidden=true;
   const opened=!wasDone&&s.done&&l<D.levels.length-1;
-  const wrong=[...new Set(CUR.wrong)];
+  const wrong=[...new Set(CUR.wrong)],hinted=[...new Set(CUR.hinted)];
   app().innerHTML=`<div class="card finish">${mascot(pct>=70?'wow':'happy')}
    <h1>${pct>=70?'Уровень пройден!':'Хорошая тренировка!'}</h1>
    ${U.starRow(stars,3)}
    <div class="tiles"><div class="tile" style="--tc:var(--ok)"><span class="h">Верно</span><span class="b">${CUR.ok}/${N}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${stars}</span></div><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${U.streak(TOPIC.id)}</span></div></div>
    ${opened?`<p><b>Открыт уровень ${l+2}: «${esc(D.levels[l+1].name)}»</b></p>`:''}
    ${pct<70?`<p class="muted">Чтобы открыть следующий уровень, нужно 7 верных ответов из 10. Попробуй ещё раз, у тебя получится.</p>`:''}
+   ${hinted.length?`<p class="small muted">С подсказкой (не в зачёт): ${hinted.map(esc).join(', ')}</p>`:''}
    ${wrong.length?`<p class="small muted">Повтори слова: ${wrong.map(esc).join(', ')}</p>`:''}
    <div style="display:flex;flex-direction:column;gap:12px;width:100%">
     ${s.done&&l<D.levels.length-1?`<button type="button" class="btn wide" id="f-next">Уровень ${l+2}</button>`:''}
@@ -269,7 +281,7 @@ function finish(){
 }
 
 /* ---------- листы: выход и подсказка ---------- */
-function closeSheet(){U.stop();$('#sheet').innerHTML=''}
+function closeSheet(){U.stop();clearInterval(TUT);$('#sheet').innerHTML=''}
 function sheet(html){$('#sheet').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
   $('#scrim').onclick=e=>{if(e.target.id==='scrim')closeSheet()}}
 function quitSheet(){
@@ -283,6 +295,7 @@ function openHelp(){
   // пример всегда на другом слове, не на том, что в задании
   const pool=H.examples.filter(e=>!avoid.has(e.word)&&!(CUR.item.options||[]).some(o=>o.w===e.word));
   HELP={l,ex:pick(pool.length?pool:H.examples.filter(e=>!avoid.has(e.word))),k:0};
+  if(!CUR.checked){CUR.helped=true;clearTimeout(NUDGE);const b=$('#help');if(b)b.classList.remove('nudge')}
   ev('help',l+1);drawHelp();
 }
 function drawHelp(){
@@ -290,6 +303,7 @@ function drawHelp(){
   sheet(`<div class="sheethead"><h2>Что нужно сделать?</h2><button type="button" class="iconbtn" id="h-x" aria-label="Закрыть">${I.x}</button></div>
    <div class="mascotline">${mascot('happy')}<div class="bubble">${esc(H.say)}</div></div>
    ${U.canSpeak()?`<button type="button" class="btn ghost" id="h-say" style="align-self:flex-start;display:flex;gap:8px;align-items:center;padding:9px 14px;font-size:.85rem"><span style="width:22px;height:22px;display:inline-grid">${I.speaker}</span>Послушать</button>`:''}
+   ${HELP.l===3?tutorialBlock():''}
    <div class="exbox"><span class="lbl">Пример на другом слове</span><p class="lead">${esc(ex.lead)}</p>
     <div class="paper">${wordSVG(ex.word,Object.assign(fullMarks(ex.word,st.show),{sc:.9}))}</div>
     <p class="steptext">${esc(st.text)}</p>
@@ -299,6 +313,36 @@ function drawHelp(){
   $('#h-x').onclick=closeSheet;$('#h-ok').onclick=closeSheet;
   $('#h-step').onclick=()=>{HELP.k=last?0:HELP.k+1;drawHelp()};
   const sp=$('#h-say');if(sp)sp.onclick=()=>U.speak(H.say+' '+ex.steps.map(s=>s.text).join(' '));
+  if(HELP.l===3)tutorialRun();
+}
+
+/* ---------- обучение уровня 4: как делить слово и ставить знаки (анимация на слове «грибок») ---------- */
+let TUT=null;
+const TUT_FRAMES=[
+  {cap:'1. Коснись кружка между буквами — слово разделится.',cuts:[],f:{g:4}},
+  {cap:'1. Коснись кружка между буквами — слово разделится.',cuts:[4],f:{g:4}},
+  {cap:'2. Выбери знак внизу.',cuts:[4],tool:'root',ft:true},
+  {cap:'3. Нажми на часть — знак нарисуется сам.',cuts:[4],tool:'root',f:{l:1},m:[['root',0,3]]},
+  {cap:'Выбери другой знак…',cuts:[4],tool:'suffix',ft:true,m:[['root',0,3]]},
+  {cap:'…и нажми на другую часть.',cuts:[4],tool:'suffix',f:{l:4},m:[['root',0,3],['suffix',4,5]]},
+  {cap:'Пустое окончание: выбери «Окончание»…',cuts:[4],tool:'ending',ft:true,m:[['root',0,3],['suffix',4,5]]},
+  {cap:'…и нажми на квадратик после слова.',cuts:[4],tool:'ending',f:{box:1},z:true,m:[['root',0,3],['suffix',4,5]]}
+];
+function tutorialBlock(){return`<div class="exbox tut"><span class="lbl">Как разбирать слово</span><div class="paper" id="tut-w"></div><div class="tools tut-tools" id="tut-t"></div><p class="steptext" id="tut-c"></p></div>`}
+function tutorialRun(){
+  let k=0;clearInterval(TUT);
+  const tools=[['ending','Окончание'],['root','Корень'],['prefix','Приставка'],['suffix','Суффикс']];
+  const draw=()=>{const fr=TUT_FRAMES[k],w=$('#tut-w');if(!w){clearInterval(TUT);return}
+    w.innerHTML=wordSVG('грибок',{cut:true,cuts:new Set(fr.cuts),boxHint:true,zero:!!fr.z,zeroC:KID,marks:(fr.m||[]).map(([t,a,b])=>({t,a,b,c:KID})),finger:fr.f,sc:.9});
+    $('#tut-t').innerHTML=tools.map(([t,lab])=>`<span class="tool ${fr.ft&&fr.tool===t?'tap':''}" aria-pressed="${fr.tool===t}">${signSVG([t],'currentColor',5)}<span>${lab}</span></span>`).join('');
+    $('#tut-c').textContent=fr.cap;k=(k+1)%TUT_FRAMES.length};
+  draw();TUT=setInterval(draw,1700);
+}
+function tutorialSheet(){
+  sheet(`<div class="sheethead"><h2>Как разбирать слово</h2><button type="button" class="iconbtn" id="t-x" aria-label="Закрыть">${I.x}</button></div>
+   ${tutorialBlock()}<p class="small muted">Это можно посмотреть ещё раз в «Что нужно сделать?».</p>
+   <button type="button" class="btn wide" id="t-ok">Понятно, начнём</button>`);
+  $('#t-x').onclick=closeSheet;$('#t-ok').onclick=closeSheet;tutorialRun();
 }
 
 /* ---------- Я ---------- */
@@ -309,15 +353,18 @@ function reportText(){
   L.push(`Звёзды: ${totalStars()} из ${MAXSTARS()} · дней подряд: ${U.streak(TOPIC.id)}`);
   const er=Object.entries(S.errs).sort((a,b)=>b[1]-a[1]).map(([w,c])=>c>1?`${w} (${c})`:w);
   L.push(er.length?'Слова с ошибками: '+er.join(', '):'Ошибок пока нет.');
+  const hn=Object.entries(S.hints).sort((a,b)=>b[1]-a[1]).map(([w,c])=>c>1?`${w} (${c})`:w);
+  if(hn.length)L.push('С подсказкой: '+hn.join(', '));
   return L.join('\n');
 }
 function renderMe(){
   const nm=U.getName(),done=D.levels.filter((_,i)=>lvState(i).done).length;
-  const er=Object.entries(S.errs).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const er=Object.entries(S.errs).sort((a,b)=>b[1]-a[1]).slice(0,12),hn=Object.entries(S.hints).sort((a,b)=>b[1]-a[1]).slice(0,12);
   app().innerHTML=`<div class="topbar"><h1>Мой прогресс</h1><div id="name"></div></div>
   <div class="tiles"><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${U.streak(TOPIC.id)}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${totalStars()}/${MAXSTARS()}</span></div><div class="tile" style="--tc:var(--accent)"><span class="h">Уровни</span><span class="b">${done}/${D.levels.length}</span></div></div>
   <div class="card"><div class="eyebrow">Уровни</div>${D.levels.map((x,i)=>{const s=lvState(i);return`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span style="min-width:0"><b>${i+1}. ${esc(x.name)}</b><br><span class="small muted">${s.runs?'Лучший результат: '+s.best+'%':'Ещё не начат'}</span></span>${U.starRow(s.stars,3)}</div>`}).join('')}</div>
   ${er.length?`<div class="card"><div class="eyebrow">Слова, где были ошибки</div><p>${er.map(([w,c])=>esc(w)+(c>1?` <span class="muted small">×${c}</span>`:'')).join(', ')}</p></div>`:''}
+  ${hn.length?`<div class="card"><div class="eyebrow">С подсказкой</div><p>${hn.map(([w,c])=>esc(w)+(c>1?` <span class="muted small">×${c}</span>`:'')).join(', ')}</p></div>`:''}
   <div class="card"><div class="eyebrow">Все темы</div><p class="small">Звёзд во всех темах: <b>${U.totalStars()}</b> · дней подряд: <b>${U.streak()}</b></p></div>
   <div class="card"><div class="eyebrow">Для родителей</div><p class="small muted">Прогресс хранится только на этом телефоне. Нажми кнопку и вставь сообщение в WhatsApp учителю.</p>
    <button type="button" class="btn wide" id="rep">Скопировать отчёт</button><div id="rep-box"></div></div>
