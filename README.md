@@ -74,15 +74,15 @@ shared/shell.css            общие стили
 
 ## Как добавить новую тему
 
-1. Создать папку `2/chasy/` со своими `index.html`, `app.js`, `style.css`, `data.json`. Механику задания тема пишет сама: общего движка заданий нет.
+1. Создать папку темы (например, `2/dlina/`) со своими `index.html`, `app.js`, `style.css`, `data.json`. Механику задания тема пишет сама: общего движка заданий нет.
 2. В `index.html` темы подключить `../../shared/shell.css`, `../../shared/config.js`, `../../shared/shell.js`.
-3. В `app.js` задать `const TOPIC={grade:'2',id:'chasy'}` и использовать оболочку:
+3. В `app.js` задать `const TOPIC={grade:'2',id:'dlina'}` и использовать оболочку:
    - `U.ev(TOPIC,'open')`, `U.ev(TOPIC,'start',уровень)`, `U.ev(TOPIC,'finish',уровень)`, `U.ev(TOPIC,'help',уровень)`;
    - `U.logDay(TOPIC.id)` после каждого ответа (серия дней);
    - `U.setStars(TOPIC.id, сумма)` при сохранении (общий счёт звёзд);
    - `U.getJ('t:'+TOPIC.id, {})` и `U.setJ(...)` для прогресса темы;
    - `U.nameUI(el)`, `U.statsBar(TOPIC.id)`, `U.copyOut(текст, блок)`, `U.speak(текст)`, `U.canSpeak()`.
-4. В `2/index.html` заменить плитку «скоро» на ссылку с `data-topic="chasy"`.
+4. В `2/index.html` добавить ссылку-плитку с `data-topic="dlina"` в нужный предмет.
 5. Новый класс: папка `3/` по образцу `2/index.html` и активная плитка на главной.
 
 ## Правила «Состава слова»
