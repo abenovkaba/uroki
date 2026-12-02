@@ -19,7 +19,7 @@ index.html                  главная: выбор класса
 2/chasy/data.json           уровни, экраны «Узнай», объяснения «Что нужно сделать?» с примерами, сцены, памятка
 2/chasy/NOTES.md            состояние и правила темы
 ROADMAP.md                  планы и идеи
-CLAUDE.md, AGENTS.md        правила для агентов
+AGENTS.md                   правила для агентов (CLAUDE.md — ссылка на него)
 shared/config.js            код сайта GoatCounter
 shared/shell.js             общая оболочка (объект U)
 shared/shell.css            общие стили
@@ -133,4 +133,4 @@ shared/shell.css            общие стили
 
 ## Память проекта
 
-Правила — `CLAUDE.md`; планы и идеи — [`ROADMAP.md`](ROADMAP.md); состояние каждой темы — `{класс}/{тема}/NOTES.md`.
+Правила — `AGENTS.md`; планы и идеи — [`ROADMAP.md`](ROADMAP.md); состояние каждой темы — `{класс}/{тема}/NOTES.md`.
