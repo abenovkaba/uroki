@@ -9,6 +9,10 @@ const D = JSON.parse(fs.readFileSync(file, 'utf8'));
 
 // Программа 2 класса: приставки (учебник, уроки 40–47). Список здесь, а не в data.json, чтобы его нельзя было расширить правкой данных.
 const PREFIXES = ['с', 'по', 'про', 'за', 'во', 'до', 'пере'];
+// Слова со спорным разбором: в набор не попадают, пока учебник не разбирает их именно так (см. README, «Проверка данных»).
+const DISPUTED = ['вопрос', 'вопросы', 'прохладный', 'огород', 'огородный', 'математика', 'сдача'];
+// В учебнике 2 класса приставка во- есть только у глаголов (войти, вовлечь); их разбор тренажёр не показывает, поэтому слов с во- в заданиях нет.
+const NO_EXAMPLE_PREFIXES = ['во'];
 const TYPES = ['prefix', 'root', 'suffix', 'ending'];
 const bad = [];
 const err = (m) => bad.push(m);
@@ -22,6 +26,7 @@ const where = (w, src) => `«${w}» (${src})`;
 const parseOf = {}; // слово -> запись
 function checkWord(x, src) {
   const w = x.word, ps = x.parts;
+  if (DISPUTED.includes(w)) err(`${where(w, src)}: спорный разбор, в учебнике так не разбирается`);
   if (!w || !Array.isArray(ps) || !ps.length) return err(`${where(w, src)}: нет разбора parts`);
   if (parseOf[w] && src !== 'examples') err(`${where(w, src)}: слово записано дважды`);
   parseOf[w] = x;
@@ -88,7 +93,7 @@ dup(l2.map((i) => i.base), 'уровень 2');
 const lv34 = [...new Set([...(L[2].items || []), ...(L[3].items || [])])].map((w) => parseOf[w]).filter(Boolean);
 const have = new Set();
 lv34.forEach((x) => x.parts.filter((p) => p.type === 'prefix').forEach((p) => have.add(p.text)));
-PREFIXES.forEach((p) => { if (!have.has(p)) err(`в уровнях 3–4 нет слова с приставкой «${p}-»`); });
+PREFIXES.filter((p) => !NO_EXAMPLE_PREFIXES.includes(p)).forEach((p) => { if (!have.has(p)) err(`в уровнях 3–4 нет слова с приставкой «${p}-»`); });
 const sufNk = lv34.filter((x) => x.parts.some((p) => p.type === 'suffix' && (p.text === 'оньк' || p.text === 'еньк')));
 if (sufNk.length < 4 || sufNk.length > 6) err(`слов с -оньк-/-еньк- ${sufNk.length}, нужно от 4 до 6`);
 if (!sufNk.some((x) => x.parts.some((p) => p.text === 'оньк')) || !sufNk.some((x) => x.parts.some((p) => p.text === 'еньк'))) err('нужны слова и с -оньк-, и с -еньк-');
@@ -97,6 +102,18 @@ if (!sufNk.some((x) => x.parts.some((p) => p.text === 'оньк')) || !sufNk.som
 const share = (list) => list.filter((w) => parseOf[w] && parseOf[w].zeroEnding).length / (list.length || 1);
 [['слов в words', (D.words || []).map((x) => x.word)], ['уровень 1', l1.map((i) => i.word)], ['уровень 3', L[2].items], ['уровень 4', L[3].items]]
   .forEach(([n, list]) => { if (share(list) > 0.2) err(`${n}: слов с нулевым окончанием ${Math.round(share(list) * 100)}%, допустимо не больше 20%`); });
+
+// слова с -оньк-/-еньк-: исходное слово и тот же корень буква в букву
+(D.words || []).forEach((x) => {
+  if (!x.parts.some((p) => p.type === 'suffix' && (p.text === 'оньк' || p.text === 'еньк'))) return;
+  const n = where(x.word, 'words');
+  if (!x.base) return err(`${n}: не указано исходное слово base`);
+  const b = parseOf[x.base];
+  if (!b) return err(`${n}: исходного слова «${x.base}» нет в words`);
+  used.add(x.base);
+  const r1 = x.parts.find((p) => p.type === 'root').text, r2 = b.parts.find((p) => p.type === 'root').text;
+  if (r1 !== r2) err(`${n}: корень «${r1}» не совпадает с корнем «${r2}» слова «${x.base}»`);
+});
 
 // слова из words, которых нет ни в одном задании
 (D.words || []).forEach((x) => { if (!used.has(x.word)) err(`${where(x.word, 'words')}: слова нет ни в одном уровне`); });
