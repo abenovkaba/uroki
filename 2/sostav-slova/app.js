@@ -128,12 +128,14 @@ function renderSigns(){
 /* ---------- УРОК ---------- */
 // Уровни 3 и 4 — пошаговая разметка в порядке учебника.
 const STEPS={2:['prefix','suffix'],3:['ending','base','root','prefix','suffix']};
+// Подсказка под словом для частей, которые выделяются касанием букв (корень, приставка, суффикс).
+const PICK_HINT='Нажми на букву. Если в части несколько букв — нажми ещё и на последнюю.';
 const STEP_TEXT={
   ending:'Отметь окончание: нажми на его первую букву.',
   base:'Основа — слово без окончания. Мы её подчеркнули.',
-  root:'Отметь корень: нажми на первую и последнюю букву.',
-  prefix:'Отметь приставку: нажми на первую и последнюю букву.',
-  suffix:'Отметь суффикс: нажми на первую и последнюю букву.'};
+  root:PICK_HINT,
+  prefix:PICK_HINT,
+  suffix:PICK_HINT};
 const STEP_NAME={ending:'Окончание',base:'Основа',root:'Корень',prefix:'Приставка',suffix:'Суффикс'};
 function startLevel(l){
   const items=shuffle(levelItems(l).slice()).slice(0,10);
@@ -165,7 +167,16 @@ function armNudge(){clearTimeout(NUDGE);NUDGE=setTimeout(()=>nudge(true),15000)}
 function nudge(withText){const b=$('#help');if(!b||!CUR||CUR.checked||CUR.helped)return;b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');if(withText)say('Не понятно, что делать? Нажми «Что нужно сделать?» вверху.')}
 
 const KID='var(--accent)';
-const range=st=>st.a===null?null:{a:Math.min(st.a,st.b===null?st.a:st.b),b:Math.max(st.a,st.b===null?st.a:st.b)};
+/* Выбор части касанием букв. Состояние парное: либо a и b оба null (ничего не выбрано), либо оба заданы и a ≤ b.
+   Знак на экране и проверка ответа читают одни и те же a и b, поэтому «полувыбранного» состояния нет. */
+const range=st=>st.a===null||st.b===null?null:{a:Math.min(st.a,st.b),b:Math.max(st.a,st.b)};
+function pickLetter(st,i){
+  if(st.a===null)st.a=st.b=i;                                     // первое касание: часть из одной этой буквы
+  else if(st.a===st.b)                                            // выбрана ровно одна буква
+    if(i===st.a)st.a=st.b=null;                                   //   та же буква: выбор снят
+    else{const f=st.a;st.a=Math.min(f,i);st.b=Math.max(f,i)}      //   другая буква: от первой до этой, в любую сторону
+  else st.a=st.b=i;                                               // выбран диапазон: касание начинает новый выбор
+}
 function drawBoard(){
   const l=CUR.l,st=CUR.st,w=CUR.word,it=CUR.item,n=[...w].length;let h='';
   if(l===0){
@@ -181,7 +192,7 @@ function drawBoard(){
       return`<button type="button" class="wchip ${cls}" data-opt="${esc(o)}" aria-pressed="${st.pick.has(o)}">${esc(o)}</button>`}).join('')}</div>
     <p class="lead">2. Отметь корень в слове «${esc(w)}»: нажми на первую и последнюю букву общей части</p>
     <div class="paper">${wordSVG(w,{tapL:!CUR.checked,marks:st.a!==null?[Object.assign({t:'root',c:KID},range(st))]:[]})}</div>
-    <p class="msg" id="msg"></p>`;
+    <p class="msg" id="msg">${CUR.checked?'':esc(PICK_HINT)}</p>`;
   }else{
     const steps=STEPS[l],t=steps[st.k],R=ranges(w),r=range(st);
     const marks=st.placed.slice();
@@ -199,7 +210,7 @@ function say(t){const m=$('#msg');if(m)m.textContent=t}
 function onBoard(e){
   if(CUR.checked)return;
   const el=e.target.closest('[data-l],[data-opt],[data-act]');if(!el)return;
-  const l=CUR.l,st=CUR.st;let note='';
+  const l=CUR.l,st=CUR.st;
   if(l>=2&&st.wait)return;
   if(el.dataset.opt!==undefined){const o=el.dataset.opt;st.pick.has(o)?st.pick.delete(o):st.pick.add(o)}
   else if(el.dataset.act){
@@ -213,11 +224,10 @@ function onBoard(e){
       const t=l>=2?STEPS[l][st.k]:'root';
       if(l>=2){st.zero=false;st.none=false}
       if(t==='ending'){st.a=i;st.b=i}
-      else if(st.a===null||st.b!==null){st.a=i;st.b=null;note='Теперь нажми на последнюю букву. Если в части одна буква, нажми на неё ещё раз.'}
-      else st.b=i;
+      else pickLetter(st,i);
     }
   }
-  armNudge();drawBoard();if(note)say(note);
+  armNudge();drawBoard();
   drawCheck();
 }
 function canCheck(){

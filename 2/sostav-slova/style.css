@@ -5,6 +5,8 @@ body{--c:var(--ru);--cd:var(--rud);--cbg:var(--rubg)}
 svg.word{width:100%;height:auto;display:block;margin:0 auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 svg.word text{font-family:var(--body);font-weight:600;font-size:46px;fill:var(--ink)}
 svg.word [data-l],svg.word [data-g],svg.word [data-box]{cursor:pointer}
+/* два быстрых касания по букве на Android не должны превращаться в жест увеличения */
+.paper,svg.word,svg.word [data-l]{touch-action:manipulation}
 .paper{background:var(--card);border-radius:14px;padding:6px 4px;background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 26px;background-position:0 12px}
 
 /* уровни */
