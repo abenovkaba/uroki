@@ -1,0 +1,6 @@
+.DS_Store
+# скиллы, которые ставит tools/install-skills.sh
+.claude/skills/design-taste-frontend/
+# рабочие папки скиллов
+.taste-skill/
+.impeccable/config.local.json

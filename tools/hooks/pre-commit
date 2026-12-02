@@ -1,6 +1,10 @@
 #!/bin/sh
-# Проверка данных «Состава слова» перед коммитом, если менялась тема.
-# Включить один раз в клоне: git config core.hooksPath tools/hooks
+# Проверки перед коммитом. Включить один раз в клоне: git config core.hooksPath tools/hooks
+# 1) Данные «Состава слова», если менялась тема.
 if git diff --cached --name-only | grep -q '^2/sostav-slova/'; then
   node tools/check-sostav.js || { echo "Коммит отменён: исправьте данные темы."; exit 1; }
+fi
+# 2) AGENTS.md — точная копия CLAUDE.md.
+if git diff --cached --name-only | grep -qE '^(CLAUDE|AGENTS)\.md$'; then
+  cmp -s CLAUDE.md AGENTS.md || { echo "Коммит отменён: AGENTS.md должен совпадать с CLAUDE.md. Выполните: cp CLAUDE.md AGENTS.md"; exit 1; }
 fi
