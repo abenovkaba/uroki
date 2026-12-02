@@ -62,8 +62,8 @@ function dial(o){
   const glow=(c,cl)=>`stroke="var(--gold)" stroke-width="${c}" opacity=".85" stroke-linecap="round" class="glow ${cl}"`;
   const hh=o.hl==='hour'||o.hl==='both',mh=o.hl==='minute'||o.hl==='both';
   g+=`<g class="hand-h" transform="${T.hour}">${hh?`<line x1="100" y1="108" x2="100" y2="68" ${glow(17,'pulse')}/>`:''}<line x1="100" y1="110" x2="100" y2="68" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/></g>`;
-  g+=`<g class="hand-m" transform="${T.minute}">${mh?`<line x1="100" y1="112" x2="100" y2="20" ${glow(13,'pulse')}/>`:''}<line x1="100" y1="114" x2="100" y2="20" stroke="var(--ma)" stroke-width="5" stroke-linecap="round"/>${o.drag?'<circle cx="100" cy="26" r="9" fill="var(--ma)" opacity=".35"/>':''}</g>`;
-  if(o.drag)g+=`<g class="hand-h-knob" transform="${T.hour}"><circle cx="100" cy="72" r="9" fill="var(--ink)" opacity=".22"/></g>`;
+  g+=`<g class="hand-m" transform="${T.minute}">${mh?`<line x1="100" y1="112" x2="100" y2="20" ${glow(13,'pulse')}/>`:''}<line x1="100" y1="114" x2="100" y2="20" stroke="var(--ma)" stroke-width="5" stroke-linecap="round"/>${o.drag?'<circle class="handle" cx="100" cy="14" r="8.5" fill="var(--ma)" fill-opacity=".3" stroke="var(--ma)" stroke-width="2"/>':''}</g>`;
+  if(o.drag&&!o.handle)g+=`<g class="hand-h-knob" transform="${T.hour}"><circle cx="100" cy="72" r="9" fill="var(--ink)" fill-opacity=".22"/></g>`;
   if(o.hit)g+=`<line class="hit" data-hand="hour" x1="100" y1="100" x2="100" y2="62" stroke-width="26" transform="${T.hour}"/><line class="hit" data-hand="minute" x1="100" y1="100" x2="100" y2="14" stroke-width="20" transform="${T.minute}"/>`;
   g+=`<circle cx="100" cy="100" r="7" fill="var(--ink)"/><circle cx="100" cy="100" r="2.5" fill="var(--card)"/>`;
   return`<svg class="dial ${o.small?'small':''} ${o.drag?'drag':''}" ${o.id?`id="${o.id}"`:''} viewBox="0 0 200 200" role="img" aria-label="Часы">${g}</svg>`;
@@ -454,6 +454,95 @@ function bindSpin(svg,st,onTurn){
   const end=()=>{last=null};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 }
 
+/* ---------- «Как объяснять ребёнку без текста»: палец-подсказка, пульс, голос, радость ---------- */
+// Палец показывает жест и повторяет его по кругу, пока ребёнок не коснётся поля. При «уменьшить движение» — неподвижный палец и подсвеченное кольцо.
+const FINGER='<svg viewBox="0 0 34 41" aria-hidden="true"><path d="M10.5 4.5a3.5 3.5 0 0 1 7 0V17a3 3 0 0 1 6 0 3 3 0 0 1 5.5 1.5 3 3 0 0 1 4 3V31a9 9 0 0 1-9 9h-4a9 9 0 0 1-7.5-4L3 26.5a3 3 0 0 1 4.8-3.5l2.7 3z" fill="#FFE0BD" stroke="#7A4B1E" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+let HINT=null,AC=null;
+const brd=()=>$('#board');
+function stopHint(){
+  if(HINT){try{HINT.anim&&HINT.anim.cancel()}catch(e){}if(HINT.el)HINT.el.remove();HINT=null}
+  document.querySelectorAll('#board .hint').forEach(e=>e.classList.remove('hint'));
+  document.querySelectorAll('#board .pring').forEach(e=>e.remove());
+}
+// точка внутри SVG-циферблата (viewBox 200×200) → пиксели внутри поля
+function ptIn(svg,x,y){const b=brd().getBoundingClientRect(),r=svg.getBoundingClientRect();return[r.left-b.left+x/200*r.width,r.top-b.top+y/200*r.height]}
+function elPt(el){const b=brd().getBoundingClientRect(),r=el.getBoundingClientRect();return[r.left-b.left+r.width/2,r.top-b.top+r.height*.55]}
+function ringAt(svg,x,y,r,into){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','pring');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',r);(into||svg).appendChild(c)}
+// mode: 'tap' — нажатие на месте; 'drag' — палец ведёт по точкам
+function finger(pts,mode,dur){
+  const b=brd();if(!b||!pts.length)return;
+  const el=document.createElement('div');el.className='finger';el.innerHTML=FINGER;b.appendChild(el);HINT=HINT||{};HINT.el=el;
+  const T=(p,s)=>`translate(${(p[0]-14).toFixed(1)}px,${(p[1]-2).toFixed(1)}px) scale(${s})`;
+  if(reduceMotion()||!el.animate){el.style.transform=T(pts[0],1);return}
+  let kf;
+  if(mode==='drag'){
+    const n=pts.length;kf=[{transform:T(pts[0],1),opacity:0,offset:0},{transform:T(pts[0],.82),opacity:1,offset:.08}];
+    pts.forEach((p,i)=>kf.push({transform:T(p,.82),opacity:1,offset:.1+.78*i/(n-1)}));
+    kf.push({transform:T(pts[n-1],1),opacity:1,offset:.93},{transform:T(pts[n-1],1),opacity:0,offset:1});
+  }else{
+    const p=pts[0],q=[p[0]+20,p[1]+28];
+    kf=[{transform:T(q,1),opacity:0,offset:0},{transform:T(p,1),opacity:1,offset:.28},{transform:T(p,.78),opacity:1,offset:.42},{transform:T(p,1),opacity:1,offset:.56},{transform:T(p,.78),opacity:1,offset:.68},{transform:T(p,1),opacity:1,offset:.8},{transform:T(p,1),opacity:0,offset:1}];
+  }
+  HINT.anim=el.animate(kf,{duration:dur||1800,iterations:Infinity,easing:mode==='drag'?'linear':'ease-in-out'});
+}
+const add=(e)=>{if(e)e.classList.add('hint')};
+// палец и пульс для экранов «Узнай»
+function startHint(sc){
+  stopHint();const st=LN.st,b=brd();if(!b||st.touched||LN.done)return;
+  const svg=b.querySelector('svg.dial'),hd=svg&&svg.querySelector('.handle');
+  const circ=(a0,span,r,n)=>Array.from({length:n},(_,i)=>{const p=pol(r,a0+span*i/(n-1));return ptIn(svg,+p[0],+p[1])});
+  if(sc.act==='tap'){
+    const A=ang(sc.h,sc.m),p=sc.target==='hour'?pol(26,A.hr):pol(58,A.mn);finger([ptIn(svg,+p[0],+p[1])],'tap',1800);
+  }else if(sc.act==='spin'){
+    add(hd);ringAt(svg,100,14,11,svg.querySelector('.hand-m'));finger(circ((sc.m||0)*6,330,80,25),'drag',3800);
+  }else if(sc.act==='set'){
+    const want=(sc.h%12)*60+sc.m,t=st.t;let dm=((sc.m-t%60)%60+60)%60;if(dm>30)dm-=60;
+    const a0=(t%60)*6;
+    if(Math.abs(dm)>=5||sc.fine&&dm){add(hd);ringAt(svg,100,14,11,svg.querySelector('.hand-m'));finger(circ(a0,dm*6,80,Math.max(4,Math.abs(dm)+1)),'drag',2600)}
+    else{const A=ang(Math.floor(t/60),t%60),B=ang(sc.h,sc.m);let dh=((B.hr-A.hr)%360+360)%360;if(dh>180)dh-=360;
+      const k=svg.querySelector('.hand-h-knob circle');if(k)add(k);
+      finger(circ(A.hr,dh,36,Math.max(4,Math.round(Math.abs(dh)/15)+1)),'drag',2600)}
+  }else if(sc.act==='count'){
+    const k=(st.n||0)+1,p=pol(66,k*30);ringAt(svg,+p[0],+p[1],15);finger([ptIn(svg,+p[0],+p[1])],'tap',1800);
+  }else if(sc.act==='ring'){
+    const p=pol(45,(sc.tap-12)*30);ringAt(svg,+p[0],+p[1],12);finger([ptIn(svg,+p[0],+p[1])],'tap',1800);
+  }else if(sc.act==='plus'||sc.act==='times'){
+    const p=$('#plus');add(p);if(p)finger([elPt(p)],'tap',1800);
+  }else if(sc.act==='tiles'){
+    const all=[...b.querySelectorAll('[data-i]')],tg=sc.upto?all[all.length-1]:all.find(e=>!e.classList.contains('lit'));
+    add(tg);if(tg)finger([elPt(tg)],'tap',1800);
+  }else if(sc.act==='pick'){b.querySelectorAll('.opt').forEach(add)}
+  else if(sc.act==='bars'){b.querySelectorAll('.bar').forEach(add)}
+}
+// «Вместе»: на первом задании пульс на вариантах / окошках и палец на первом окошке
+function tgHint(){
+  stopHint();if(!CUR||CUR.stage!=='together'||CUR.i!==0||CUR.touched)return;
+  const b=brd();if(!b)return;
+  b.querySelectorAll('.opt,.fopt,.sgn').forEach(add);
+  const hd=b.querySelector('svg .handle');add(hd);
+  const tf=b.querySelector('.tf.act')||b.querySelector('.tf');if(tf){add(tf);finger([elPt(tf)],'tap',1800)}
+}
+// любое касание поля или кнопок снизу — ребёнок начал, подсказка уходит
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest||!e.target.closest('#board,#checkbar'))return;
+  if(LN&&LN.st)LN.st.touched=true;if(CUR)CUR.touched=true;stopHint();
+},true);
+// озвучка: один раз при появлении экрана (если включена «Озвучка заданий»); без голоса в браузере — тихо пропускаем
+function autoSpeak(t){try{if(U.canSpeak())U.speak(strip(t))}catch(e){}}
+const sfxOn=()=>U.getJ('sfx',false)===true;
+function chime(){
+  if(!sfxOn())return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;
+    [523,659,784].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=t0+i*.09;o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.32)})}catch(e){}
+}
+// короткая радость: рамка, звёздочки (не при «уменьшить движение») и звук, если он включён
+function joy(){
+  const b=brd();if(!b)return;b.classList.add('cheer');chime();
+  if(!reduceMotion())for(let i=0;i<8;i++){const a=i/8*Math.PI*2,s=document.createElement('i');s.className='spark';
+    s.style.setProperty('--dx',Math.round(Math.cos(a)*110)+'px');s.style.setProperty('--dy',Math.round(Math.sin(a)*90)+'px');b.appendChild(s)}
+}
+
 /* ---------- УЗНАЙ ---------- */
 function startLearn(id){
   LN={id,i:0,list:D.learn[id],st:{},done:false};renderLearn();
@@ -465,20 +554,21 @@ function renderLearn(){
   const again=S.learned[id]||lvState(id).runs>0;
   app().innerHTML=`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="pbar"><i style="width:${LN.i/N*100}%"></i></div><span class="cnt">${LN.i+1}/${N}</span></div>
   ${stg('learn')}
-  ${again?'<button type="button" class="btn ghost skipbtn" id="skip">Я уже знаю — к заданиям</button>':''}
-  <div class="qhead"><span class="lvtag">${lvLabel(id)} · Узнай</span><h2 class="qtitle">${esc(sc.say)}</h2>${speakBtn()}</div>
-  <div class="card board" id="board"></div>`;
+  <div class="qhead"><span class="lvtag">${lvLabel(id)} · Узнай</span><h2 class="qtitle sm">${esc(sc.say)}</h2>${speakBtn()}</div>
+  <div class="card board" id="board"></div>
+  ${again?'<p class="skiprow"><button type="button" class="linkbtn" id="skip">Я уже знаю — к заданиям</button></p>':''}`;
   $('#quit').onclick=quitSheet;
-  const sk=$('#skip');if(sk)sk.onclick=()=>{ev('learnskip',id);startTogether(id)};
+  const sk=$('#skip');if(sk)sk.onclick=()=>{ev('learnskip',id);U.stop();stopHint();startTogether(id)};
   const sp=$('#say');if(sp)sp.onclick=()=>U.speak(sc.say);
   $('#checkbar').hidden=true;
-  drawLearn();window.scrollTo(0,0);
+  drawLearn();window.scrollTo(0,0);autoSpeak(sc.say);
 }
 const startT=(h,m)=>((h+4)%12)*60+((m+25)%60);
 function learnDone(){
-  if(LN.done)return;LN.done=true;const sc=LN.list[LN.i],last=LN.i>=LN.list.length-1,cb=$('#checkbar');
+  if(LN.done)return;LN.done=true;stopHint();const sc=LN.list[LN.i],last=LN.i>=LN.list.length-1,cb=$('#checkbar');
   cb.hidden=false;cb.className='checkbar ok';
-  $('#checkin').innerHTML=`<div class="verdict">${mascot('happy')}<span class="v">${esc(sc.ok)}</span></div><button type="button" class="btn wide" id="lnext">${last?'К заданиям':'Дальше'}</button>`;
+  $('#checkin').innerHTML=`<div class="verdict">${mascot('happy')}<span class="v">${esc(sc.ok)}</span></div><button type="button" class="btn wide nextpulse" id="lnext">${last?'К заданиям':'Дальше'}</button>`;
+  joy();
   if(U.canSpeak())U.speak(sc.ok);
   $('#lnext').onclick=()=>{U.stop();LN.i++;if(LN.i>=LN.list.length){S.learned[LN.id]=true;save();ev('learn',LN.id);startTogether(LN.id)}else renderLearn()};
 }
@@ -487,22 +577,27 @@ function drawLearn(){
   const sc=LN.list[LN.i],st=LN.st,b=$('#board'),id=LN.id,ring=sc.ring||(id==='a4'&&sc.act==='ring');
   const msg=t=>{const m=$('#msg');if(m)m.textContent=t};
   const base=h=>h==null?12:h;
+  const cheer=LN.done?' cheer':'';
   if(sc.act==='tap'){
-    b.innerHTML=`<div class="dialwrap">${dial({h:sc.h,m:sc.m,hit:true,hl:st.ok?sc.target:null})}</div><p class="msg" id="msg">${st.ok?esc(sc.ok):''}</p>`;
+    b.innerHTML=`<div class="dialwrap">${dial({h:sc.h,m:sc.m,hit:true,hl:st.ok?sc.target:(st.touched?null:'both')})}</div><p class="msg" id="msg">${st.ok?esc(sc.ok):''}</p>`;
     b.querySelectorAll('[data-hand]').forEach(el=>el.addEventListener('click',()=>{
       if(LN.done)return;if(el.dataset.hand===sc.target){st.ok=true;drawLearn();learnDone()}else msg(sc.no)}));
   }else if(sc.act==='spin'){
     st.h=sc.h;st.m0=sc.m;
-    b.innerHTML=`<div class="dialwrap">${dial({h:sc.h,m:sc.m,drag:true,id:'dspin'})}</div><p class="msg" id="msg">Тяни кончик длинной стрелки по кругу.</p>`;
-    bindSpin($('#dspin'),st,()=>{if(!LN.done&&st.tot>=330){msg('Стрелка обошла круг.');learnDone()}else if(!LN.done)msg('Крути дальше…')});
+    b.innerHTML=`<div class="dialwrap">${dial({h:sc.h,m:sc.m,drag:true,handle:true,id:'dspin'})}</div><p class="msg" id="msg"></p>`;
+    bindSpin($('#dspin'),st,()=>{
+      if(LN.done)return;
+      if(sc.react&&!st.reacted&&st.tot>=sc.react.at){st.reacted=true;msg(sc.react.say);
+        const hh=$('#dspin .hand-h');if(hh){hh.insertAdjacentHTML('afterbegin','<line class="glow pulse rx" x1="100" y1="108" x2="100" y2="68" stroke="var(--gold)" stroke-width="17" opacity=".85" stroke-linecap="round"/>');setTimeout(()=>{const g=$('#dspin .rx');if(g)g.remove()},2600)}}
+      if(st.tot>=330){msg('');learnDone()}});
   }else if(sc.act==='set'){
-    const want=(sc.h%12)*60+sc.m;st.t=startT(sc.h,sc.m);if(st.t===want)st.t=(st.t+60)%720;
-    b.innerHTML=`<div class="dialwrap">${dial({h:Math.floor(st.t/60),m:st.t%60,drag:true,id:'dset',ring:ring&&false})}</div><p class="msg" id="msg">${LN.done?esc(sc.ok):'Тяни стрелки пальцем. Сначала длинную.'}</p>`;
-    bindDrag($('#dset'),st,{fine:sc.fine,locked:()=>LN.done,onChange:()=>{},onEnd:()=>{if(st.t===want){msg(sc.ok);learnDone()}else msg('Пока не так. Подвигай стрелки ещё.')}});
+    const want=(sc.h%12)*60+sc.m;if(st.t==null){st.t=startT(sc.h,sc.m);if(st.t===want)st.t=(st.t+60)%720}
+    b.innerHTML=`<div class="dialwrap">${dial({h:Math.floor(st.t/60),m:st.t%60,drag:true,id:'dset'})}</div><p class="msg" id="msg">${LN.done?esc(sc.ok):''}</p>`;
+    bindDrag($('#dset'),st,{fine:sc.fine,locked:()=>LN.done,onChange:()=>{},onEnd:()=>{if(st.t===want){msg(sc.ok);learnDone()}else if(st.t%60===sc.m)msg('Теперь короткую стрелку.');else msg('Пока не так. Подвигай стрелки.')}});
   }else if(sc.act==='count'){
     st.n=st.n||0;const n=st.n,h=base(sc.h);
     b.innerHTML=`<div class="dialwrap">${dial({h,m:n*5%60,arc:[0,n*5],marks:Array.from({length:n},(_,i)=>i+1),nums:!LN.done})}</div>
-     <p class="cnttxt">${n?Array.from({length:n},(_,i)=>(i+1)*5).join(', ')+' мин':'&nbsp;'}</p><p class="msg" id="msg">${LN.done?esc(sc.ok):'Нажимай цифры на часах по порядку.'}</p>`;
+     <p class="cnttxt">${n?Array.from({length:n},(_,i)=>(i+1)*5).join(', ')+' мин':'&nbsp;'}</p><p class="msg" id="msg">${LN.done?esc(sc.ok):''}</p>`;
     b.querySelectorAll('[data-num]').forEach(el=>el.addEventListener('click',()=>{
       if(LN.done)return;const k=+el.dataset.num;
       if(k===st.n+1){st.n++;drawLearn();if(st.n>=sc.to)learnDone()}else msg(`Нажимай по порядку: сейчас цифра ${st.n+1}.`)}));
@@ -545,6 +640,8 @@ function drawLearn(){
     b.querySelectorAll('[data-b]').forEach(el=>el.addEventListener('click',()=>{
       if(LN.done)return;st.sel=el.dataset.b;if(st.sel===big){drawLearn();learnDone()}else{drawLearn();msg('Эта полоска короче. Нажми на другую.')}}));
   }
+  if(cheer)b.classList.add('cheer');
+  if(!LN.done&&!st.touched)startHint(sc);else stopHint();
 }
 
 /* ---------- ВМЕСТЕ: задания по шагам ---------- */
@@ -693,11 +790,13 @@ function renderLesson(){
   app().innerHTML=`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="pbar"><i style="width:${CUR.i/N*100}%"></i></div><span class="cnt">${CUR.i+1}/${N}</span></div>
   ${stg(CUR.stage)}
   <div class="qhead"><span class="lvtag">${lvLabel(id)} · ${tg?'Вместе':'Сам'}</span><h2 class="qtitle">${taskTitle()}</h2>
-  <button type="button" class="helpbtn" id="help"><span class="q">?</span><span>Что нужно сделать?</span></button></div>
+  ${tg?speakBtn():''}<button type="button" class="helpbtn" id="help"><span class="q">?</span><span>Что нужно сделать?</span></button></div>
   <div class="card board" id="board"></div>`;
   $('#quit').onclick=quitSheet;$('#help').onclick=openHelp;
+  const sp=$('#say');if(sp)sp.onclick=()=>U.speak(strip(taskTitle()));
   $('#board').addEventListener('click',onBoard);
   drawBoard();drawCheck();window.scrollTo(0,0);
+  if(tg){const key=CUR.i+':'+CUR.sub;if(CUR.spk!==key){CUR.spk=key;autoSpeak(taskTitle())}}
   if(CUR.stage==='self'&&CUR.i===0&&!lvState(id).runs)nudge(false);else armNudge();
 }
 function armNudge(){clearTimeout(NUDGE);NUDGE=setTimeout(()=>nudge(true),15000)}
@@ -732,6 +831,7 @@ function drawBoard(){
   }
   $('#board').innerHTML=h;
   if(it.kind==='set'&&!CUR.checked)bindDrag($('#dset'),st,{fine:it.fine,onChange:drawCheck,onEnd:()=>{armNudge();say('Когда стрелки на месте, нажми «Проверить».')}});
+  if(!CUR.checked)tgHint();
 }
 // шаг «Вместе»: вопрос с 2–3 вариантами на тех же часах
 function drawSub(){
@@ -742,7 +842,7 @@ function drawSub(){
     :`<p class="eqq big">${esc(Q.text||it.label||'')}</p>`;
   const ic=it.icon?`<div class="scene">${ICON[it.icon]}</div>`:'';
   $('#board').innerHTML=`${ic}${vis}${notes}<div class="opts row">${Q.opts.map((o,i)=>`<button type="button" class="opt ${o.done?'ok':o.bad?'bad':''}" data-q="${i}" ${o.bad||CUR.qok?'disabled':''}>${esc(o.t)}</button>`).join('')}</div><p class="msg why" id="msg">${CUR.sayMsg?esc(CUR.sayMsg):''}</p>${CUR.qpic||''}`;
-  $('#checkbar').hidden=true;
+  $('#checkbar').hidden=true;tgHint();
 }
 function onBoard(e){
   if(CUR.checked)return;
@@ -757,7 +857,7 @@ function onBoard(e){
 }
 function subAnswer(i){
   if(CUR.qok)return;const Q=curQ(),o=Q.opts[i];
-  if(o.ok){o.done=true;CUR.qok=true;CUR.sayMsg='Верно!';CUR.notes.push(Q.sum);CUR.qpic='';drawSub();
+  if(o.ok){o.done=true;CUR.qok=true;CUR.sayMsg='Верно!';CUR.notes.push(Q.sum);CUR.qpic='';drawSub();chime();
     ADV=setTimeout(()=>{CUR.sub++;CUR.qok=false;CUR.sayMsg='';CUR.qpic='';renderLesson()},reduceMotion()?500:850)}
   else{o.bad=true;if(o.err){ev('err',o.err,CUR.id);S.errT[o.err]=(S.errT[o.err]||0)+1;save()}
     CUR.sayMsg=o.why||'Не совсем. Посмотри на часы и выбери другой ответ.';CUR.qpic=o.pic?`<div class="answer">${unitPic(...o.pic)}</div>`:'';drawSub();}
@@ -1017,11 +1117,13 @@ function renderMe(){
   <div class="card"><div class="eyebrow">Все темы</div><p class="small">Звёзд во всех темах: <b>${U.totalStars()}</b> · дней подряд: <b>${U.streak()}</b></p></div>
   <div class="card"><div class="eyebrow">Для родителей</div><p class="small muted">Прогресс хранится только на этом телефоне. Нажми кнопку и вставь сообщение в WhatsApp учителю.</p>
    <button type="button" class="btn wide" id="rep">Скопировать отчёт</button><div id="rep-box"></div></div>
-  ${U.TTS.avail?`<div class="card"><div class="row" style="justify-content:space-between"><b>Озвучка подсказок</b><button type="button" class="btn ghost" id="voice" aria-pressed="${U.voiceOn()}">${U.voiceOn()?'Включена':'Выключена'}</button></div></div>`:''}
+  ${U.TTS.avail?`<div class="card"><div class="row" style="justify-content:space-between"><b>Озвучка заданий</b><button type="button" class="btn ghost" id="voice" aria-pressed="${U.voiceOn()}">${U.voiceOn()?'Включена':'Выключена'}</button></div></div>`:''}
+  <div class="card"><div class="row" style="justify-content:space-between"><b>Звуки</b><button type="button" class="btn ghost" id="sfx" aria-pressed="${sfxOn()}">${sfxOn()?'Включены':'Выключены'}</button></div></div>
   <p style="text-align:center"><a class="linkbtn" href="#teacher">Для учителя</a></p>`;
   U.nameUI($('#name'),renderMe);
   $('#rep').onclick=()=>U.copyOut(reportText(),'#rep-box','Отчёт скопирован. Вставь его в WhatsApp.');
   const v=$('#voice');if(v)v.onclick=()=>{U.setVoice(!U.voiceOn());renderMe()};
+  $('#sfx').onclick=()=>{U.setJ('sfx',!sfxOn());renderMe();chime()};
 }
 
 /* ---------- УЧИТЕЛЬ (#teacher) ---------- */

@@ -187,3 +187,30 @@ svg.dial.drag{touch-action:none}
 .opts.row .opt{white-space:nowrap;padding:12px 6px}
 .finds{grid-template-columns:repeat(2,1fr)}
 .fopt:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:50%}
+
+/* «Как объяснять ребёнку без текста»: палец-подсказка, пульс, радость */
+.board{position:relative}
+.qtitle.sm{font-size:1.3rem}
+.skiprow{text-align:center;margin-top:4px}
+.finger{position:absolute;left:0;top:0;width:34px;height:41px;pointer-events:none;z-index:6;transform-origin:14px 2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.finger svg{display:block;width:100%;height:100%}
+svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;transform-box:fill-box;transform-origin:center}
+.board.cheer{border-color:var(--ok)}
+.spark{position:absolute;left:50%;top:38%;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--gold);pointer-events:none;z-index:5;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+@media (prefers-reduced-motion:no-preference){
+  .hint{animation:hintol 1.25s ease-in-out infinite}
+  @keyframes hintol{0%,100%{outline:3px solid transparent;outline-offset:2px}50%{outline:3px solid var(--gold);outline-offset:6px}}
+  svg.dial .hint{outline:none;animation:hpulse 1.25s ease-in-out infinite alternate}
+  @keyframes hpulse{from{fill-opacity:.2}to{fill-opacity:.85}}
+  svg.dial .pring{animation:pring 1.25s ease-out infinite}
+  @keyframes pring{from{transform:scale(.75);opacity:.95}to{transform:scale(1.4);opacity:.1}}
+  .btn.nextpulse{animation:hintol 1.25s ease-in-out infinite}
+  .spark{animation:spark .9s ease-out forwards}
+  @keyframes spark{from{transform:translate(0,0) scale(.4) rotate(0);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(140deg);opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){
+  .hint{outline:3px solid var(--gold);outline-offset:4px}
+  svg.dial .hint{outline:none;fill-opacity:.85;stroke:var(--gold)}
+  svg.dial .pring{opacity:.95}
+  .btn.nextpulse{outline:3px solid var(--gold);outline-offset:3px}
+}
