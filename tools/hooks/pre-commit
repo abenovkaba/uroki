@@ -1,0 +1,6 @@
+#!/bin/sh
+# Проверка данных «Состава слова» перед коммитом, если менялась тема.
+# Включить один раз в клоне: git config core.hooksPath tools/hooks
+if git diff --cached --name-only | grep -q '^2/sostav-slova/'; then
+  node tools/check-sostav.js || { echo "Коммит отменён: исправьте данные темы."; exit 1; }
+fi
