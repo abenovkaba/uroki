@@ -420,11 +420,9 @@ function renderMe(){
   <div class="card"><div class="eyebrow">Все темы</div><p class="small">Звёзд во всех темах: <b>${U.totalStars()}</b> · дней подряд: <b>${U.streak()}</b></p></div>
   <div class="card"><div class="eyebrow">Для родителей</div><p class="small muted">Прогресс хранится только на этом телефоне. Нажми кнопку и вставь сообщение в WhatsApp учителю.</p>
    <button type="button" class="btn wide" id="rep">Скопировать отчёт</button><div id="rep-box"></div></div>
-  ${U.TTS.avail?`<div class="card"><div class="row" style="justify-content:space-between"><b>Озвучка подсказок</b><button type="button" class="btn ghost" id="voice" aria-pressed="${U.voiceOn()}">${U.voiceOn()?'Включена':'Выключена'}</button></div></div>`:''}
   <p style="text-align:center"><a class="linkbtn" href="#teacher">Для учителя</a></p>`;
   U.nameUI($('#name'),renderMe);
   $('#rep').onclick=()=>U.copyOut(reportText(),'#rep-box','Отчёт скопирован. Вставь его в WhatsApp.');
-  const v=$('#voice');if(v)v.onclick=()=>{U.setVoice(!U.voiceOn());renderMe()};
 }
 
 /* ---------- УЧИТЕЛЬ (#teacher) ---------- */
@@ -440,8 +438,7 @@ function renderTeacher(){
   <div class="card note"><p>${esc(D.teacherNote)}</p></div>
   <div class="card"><p class="small"><b>Сделано по учебнику:</b> ${esc(D.source)}. Слова, обозначения и порядок разбора — из раздела «Значимые части слова». Упражнения свои.</p>
    <p class="small">4 уровня: окончание, корень и однокоренные слова, приставка и суффикс, разбор по составу. Разбор идёт по шагам, как в учебнике: окончание → основа → корень → приставка → суффикс; части отмечаются касанием букв. В уроке 10 заданий, 5–10 минут. Следующий уровень открывается после 7 верных ответов из 10. Кнопка «Что нужно сделать?» объясняет задание и показывает пример на другом слове; если ребёнок ею воспользовался, задание не идёт в зачёт и в отчёте помечается «с подсказкой».</p></div>
-  <details class="tblock" open><summary>Слова с нулевым окончанием (${zw.length}) · вопрос к вам</summary><div class="in">
-   <div class="card note" style="gap:6px"><p><b>${esc(D.zeroEndingNote)}</b></p><p class="small">Сейчас эти слова ${ZERO()?'<b>включены</b>':'<b>выключены</b>'} в тренажёре.</p></div>
+  <details class="tblock" open><summary>Слова с нулевым окончанием (${zw.length})</summary><div class="in">
    ${zw.map(row).join('')}</div></details>
   <details class="tblock" open><summary>Остальные слова и разборы (${vw.length})</summary><div class="in">${vw.map(row).join('')}</div></details>
   <details class="tblock"><summary>Уровень 1: слова и их формы</summary><div class="in tlist">

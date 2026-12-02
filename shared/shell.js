@@ -85,9 +85,10 @@ function ttsCheck(){
 }
 ttsCheck();
 try{if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',()=>{ttsCheck();document.dispatchEvent(new Event('uroki:tts'))})}catch(e){}
-const voiceOn=()=>getJ('voice',true)!==false;
+const voiceOn=()=>getJ('voice',false)===true; // автоозвучка: по умолчанию выключена
 const setVoice=on=>{setJ('voice',!!on);if(!on)stop()};
-const canSpeak=()=>TTS.avail&&voiceOn();
+const canSpeak=()=>TTS.avail; // кнопка «Послушать» и ручное чтение: всегда, если есть русский голос
+const autoSpeakOn=()=>TTS.avail&&voiceOn(); // чтение вслух без нажатия
 function speak(text){try{if(!canSpeak())return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';if(TTS.voice)u.voice=TTS.voice;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 function stop(){try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}}
 
@@ -147,5 +148,5 @@ function nameUI(el,onChange){
 function hello(){const nm=getName();return nm?'Привет, '+esc(nm)+'!':'Привет!'}
 
 window.U={LS,getJ,setJ,TAG,link,track,ev,initGC,logDay,streak,activeToday,setStars,starsOf,totalStars,getName,setName,
-  TTS,voiceOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameUI,hello,dayKey};
+  TTS,voiceOn,autoSpeakOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameUI,hello,dayKey};
 })();

@@ -528,7 +528,7 @@ document.addEventListener('pointerdown',e=>{
   if(LN&&LN.st)LN.st.touched=true;if(CUR)CUR.touched=true;stopHint();
 },true);
 // озвучка: один раз при появлении экрана (если включена «Озвучка заданий»); без голоса в браузере — тихо пропускаем
-function autoSpeak(t){try{if(U.canSpeak())U.speak(strip(t))}catch(e){}}
+function autoSpeak(t){try{if(U.autoSpeakOn())U.speak(strip(t))}catch(e){}}
 const sfxOn=()=>U.getJ('sfx',false)===true;
 function chime(){
   if(!sfxOn())return;
@@ -569,7 +569,7 @@ function learnDone(){
   cb.hidden=false;cb.className='checkbar ok';
   $('#checkin').innerHTML=`<div class="verdict">${mascot('happy')}<span class="v">${esc(sc.ok)}</span></div><button type="button" class="btn wide nextpulse" id="lnext">${last?'К заданиям':'Дальше'}</button>`;
   joy();
-  if(U.canSpeak())U.speak(sc.ok);
+  if(U.autoSpeakOn())U.speak(sc.ok);
   $('#lnext').onclick=()=>{U.stop();LN.i++;if(LN.i>=LN.list.length){S.learned[LN.id]=true;save();ev('learn',LN.id);startTogether(LN.id)}else renderLearn()};
 }
 const MONTHS=['янв.','февр.','март','апр.','май','июнь','июль','авг.','сент.','окт.','нояб.','дек.'],WEEK=['пн','вт','ср','чт','пт','сб','вс'];
@@ -1117,7 +1117,7 @@ function renderMe(){
   <div class="card"><div class="eyebrow">Все темы</div><p class="small">Звёзд во всех темах: <b>${U.totalStars()}</b> · дней подряд: <b>${U.streak()}</b></p></div>
   <div class="card"><div class="eyebrow">Для родителей</div><p class="small muted">Прогресс хранится только на этом телефоне. Нажми кнопку и вставь сообщение в WhatsApp учителю.</p>
    <button type="button" class="btn wide" id="rep">Скопировать отчёт</button><div id="rep-box"></div></div>
-  ${U.TTS.avail?`<div class="card"><div class="row" style="justify-content:space-between"><b>Озвучка заданий</b><button type="button" class="btn ghost" id="voice" aria-pressed="${U.voiceOn()}">${U.voiceOn()?'Включена':'Выключена'}</button></div></div>`:''}
+  ${U.TTS.avail?`<div class="card"><div class="row" style="justify-content:space-between"><b>Автоозвучка заданий</b><button type="button" class="btn ghost" id="voice" aria-pressed="${U.voiceOn()}">${U.voiceOn()?'Включена':'Выключена'}</button></div></div>`:''}
   <div class="card"><div class="row" style="justify-content:space-between"><b>Звуки</b><button type="button" class="btn ghost" id="sfx" aria-pressed="${sfxOn()}">${sfxOn()?'Включены':'Выключены'}</button></div></div>
   <p style="text-align:center"><a class="linkbtn" href="#teacher">Для учителя</a></p>`;
   U.nameUI($('#name'),renderMe);
