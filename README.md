@@ -41,13 +41,13 @@ shared/shell.css            общие стили
 
 - проверка учителем: `https://abenovkaba.github.io/uroki/2/sostav-slova/?c=proto`
 - класс учителя: `https://abenovkaba.github.io/uroki/2/sostav-slova/?c=g`
-- Руслан: `https://abenovkaba.github.io/uroki/2/sostav-slova/?c=r`
+- Ребёнок-тестировщик: `https://abenovkaba.github.io/uroki/2/sostav-slova/?c=r`
 - режим учителя напрямую: добавить `#teacher` в конец ссылки (или вкладка «Я» → «Для учителя»).
 
 ## Ссылки «Часов и времени»
 
 - проверка учителем: `https://abenovkaba.github.io/uroki/2/chasy/?c=proto`
-- Руслан: `https://abenovkaba.github.io/uroki/2/chasy/?c=r`
+- Ребёнок-тестировщик: `https://abenovkaba.github.io/uroki/2/chasy/?c=r`
 - класс учителя (после её одобрения): `https://abenovkaba.github.io/uroki/2/chasy/?c=g`
 - режим учителя напрямую: добавить `#teacher` в конец ссылки (или вкладка «Я» → «Для учителя»).
 
