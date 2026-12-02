@@ -4,7 +4,7 @@
 if git diff --cached --name-only | grep -q '^2/sostav-slova/'; then
   node tools/check-sostav.js || { echo "Коммит отменён: исправьте данные темы."; exit 1; }
 fi
-# 2) AGENTS.md — точная копия CLAUDE.md.
+# 2) CLAUDE.md — только строка «@AGENTS.md»; правила живут в AGENTS.md.
 if git diff --cached --name-only | grep -qE '^(CLAUDE|AGENTS)\.md$'; then
-  cmp -s CLAUDE.md AGENTS.md || { echo "Коммит отменён: AGENTS.md должен совпадать с CLAUDE.md. Выполните: cp CLAUDE.md AGENTS.md"; exit 1; }
+  [ "$(cat CLAUDE.md)" = "@AGENTS.md" ] || { echo "Коммит отменён: CLAUDE.md должен состоять ровно из строки @AGENTS.md. Правила правятся в AGENTS.md."; exit 1; }
 fi
