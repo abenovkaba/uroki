@@ -147,6 +147,44 @@ function nameUI(el,onChange){
 }
 function hello(){const nm=getName();return nm?'Привет, '+esc(nm)+'!':'Привет!'}
 
+/* ---------- Руру (дизайн-система v1, страницы с <html class="ds">) ----------
+   ruru({size:'sm'|'md'|'lg', mood, id}) — разметка; ruruMood(el, mood) — плавная смена эмоции;
+   ruruLook(el, target) — наклон и сдвиг лица к элементу (null — смотреть прямо).
+   Эмоции: idle, happy, thinking, oops, surprised. Лицо — светящиеся линии в координатах экрана 135×100. */
+const SHARED=(()=>{try{return new URL('.',document.currentScript.src).href}catch(e){return''}})();
+const FACE={
+  idle:'<g class="eye"><line x1="47" y1="37" x2="47" y2="51"/><line x1="88" y1="37" x2="88" y2="51"/></g><path d="M60 67 Q67.5 72 75 67"/>',
+  happy:'<path d="M36 50 Q46 34 57 50"/><path d="M78 50 Q89 34 99 50"/><path d="M53 63 Q67.5 78 82 63"/>',
+  thinking:'<path d="M38 41 L56 37"/><path d="M80 37 L98 33"/><path d="M59 68 Q66 64 77 67"/><circle class="dot" cx="104" cy="70" r="3.5"/><circle class="dot" cx="113" cy="62" r="2.5"/>',
+  oops:'<path d="M38 35 L53 44 L38 53"/><path d="M97 35 L82 44 L97 53"/><path d="M52 69 Q56.5 63 61 69 T70 69 T79 69"/>',
+  surprised:'<ellipse cx="47" cy="43" rx="6" ry="10"/><ellipse cx="88" cy="43" rx="6" ry="10"/><ellipse cx="67.5" cy="69" rx="5" ry="6"/>'
+};
+const MOODS=Object.keys(FACE);
+function ruru(o){
+  o=o||{};const size=['sm','md','lg'].includes(o.size)?o.size:'sm',mood=MOODS.includes(o.mood)?o.mood:'idle';
+  const faces=MOODS.map(k=>`<g class="fg f-${k}">${FACE[k]}</g>`).join('');
+  return`<div class="ruru ruru--${size}" data-mood="${mood}"${o.id?` id="${o.id}"`:''} aria-hidden="true">`+
+    `<span class="ruru__shadow"></span>`+
+    `<span class="ruru__float"><span class="ruru__pop"><span class="ruru__tilt"><img class="ruru__body" src="${SHARED}brand/ruru/ruru-body-512.webp" width="482" height="512" alt="" decoding="async">`+
+    `<svg class="ruru__face" viewBox="0 0 135 100"><g class="fl">${faces}</g></svg></span></span></span>`+
+    `<span class="ruru__crystal"><span class="ruru__glow"></span><img src="${SHARED}brand/ruru/ruru-crystal-512.webp" width="142" height="140" alt="" decoding="async"></span></div>`;
+}
+const ruruEl=el=>typeof el==='string'?document.querySelector(el):el;
+function ruruMood(el,mood){
+  el=ruruEl(el);if(!el||!MOODS.includes(mood))return;
+  el.dataset.mood=mood;el.classList.remove('is-pop');void el.offsetWidth;el.classList.add('is-pop');
+}
+function ruruLook(el,target){
+  el=ruruEl(el);if(!el)return;target=ruruEl(target);
+  if(!target){el.style.setProperty('--lx','0');el.style.setProperty('--ly','0');return}
+  try{const a=el.getBoundingClientRect(),b=target.getBoundingClientRect();
+    const dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height*.4);
+    const cl=v=>Math.max(-1,Math.min(1,v));
+    el.style.setProperty('--lx',cl(dx/160).toFixed(2));el.style.setProperty('--ly',cl(dy/160).toFixed(2));
+  }catch(e){}
+}
+
 window.U={LS,getJ,setJ,TAG,link,track,ev,initGC,logDay,streak,activeToday,setStars,starsOf,totalStars,getName,setName,
-  TTS,voiceOn,autoSpeakOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameUI,hello,dayKey};
+  TTS,voiceOn,autoSpeakOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameUI,hello,dayKey,
+  ruru,ruruMood,ruruLook};
 })();

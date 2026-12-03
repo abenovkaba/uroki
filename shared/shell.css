@@ -152,3 +152,223 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
   .helpbtn.nudge{animation:nudge 1.1s ease-in-out 3}
   @keyframes nudge{0%,100%{transform:none}15%{transform:rotate(-2.5deg) scale(1.04)}30%{transform:rotate(2.5deg) scale(1.04)}45%{transform:rotate(-1.5deg)}60%{transform:none}}
 }
+
+/* ======================================================================================
+   ДИЗАЙН-СИСТЕМА v1 (пилот, ветка redesign-pilot).
+   Включается классом `ds` на <html>: <html lang="ru" class="ds">. Страницы без класса выглядят как раньше.
+   Решения — uroki-materials/docs/master.md, блок «03.12 — бренд и визуальный стиль».
+   Почти белый тёплый фон, тёмно-синий текст, жирные заголовки, мягкий объём, один акцент на экран.
+   Янтарь — фирменный цвет и цвет действия (главные кнопки). Цвет предмета — только в шапке и карточке темы;
+   внутри задания — только цвета разметки (--mk-*). Тема пока только светлая.
+   ====================================================================================== */
+@font-face{font-family:"Nunito";src:url("fonts/nunito-cyr-lat.woff2") format("woff2");font-weight:200 1000;font-style:normal;font-display:swap}
+
+:root.ds{
+  color-scheme:light;
+  /* основа */
+  --bg:#FBF7F1; --surface:#FFFFFF; --surface-2:#F4EEE5; --surface-3:#ECE4D8;
+  --ink:#17213F; --ink-2:#2C3657; --muted:#5A6178; --line:#ECE3D6; --line-2:#DCD1C1;
+  /* бренд и действие */
+  --brand:#F5A524; --brand-hi:#FFC04D; --brand-lo:#D9860F; --brand-50:#FFF4DE; --on-brand:#17213F;
+  /* предметы: насыщенный (фон шапки, белый текст ≥4.5:1), светлый блик, тень, бледный фон */
+  --math:#2A73CF; --math-hi:#4A9BF0; --math-lo:#1D5AAE; --math-50:#E6F1FD;
+  --rus:#C94A33; --rus-hi:#F2836A; --rus-lo:#A33A26; --rus-50:#FDECE7;
+  --kaz:#A2D13A; --kaz-hi:#C6EA6E; --kaz-lo:#7EA61E; --kaz-50:#F1F8DD;
+  --world:#7462D6; --world-hi:#A090F2; --world-lo:#5747B5; --world-50:#EFECFD;
+  /* разметка внутри заданий — одна на все темы */
+  --mk-prefix:#E5533D;  /* приставка: уголок-крышка */
+  --mk-root:#2F80ED;    /* корень: дуга */
+  --mk-suffix:#4E9A22;  /* суффикс: «домик» */
+  --mk-ending:#8B6FE8;  /* окончание: рамка */
+  --mk-hour:#17213F;    /* часы: короткая стрелка — тёмная и толстая */
+  --mk-minute:#2F7FDE;  /* часы: длинная стрелка — синяя и тонкая */
+  --mk-mark:#F5A524;    /* подсветка, дуга счёта минут */
+  /* обратная связь: спокойно, без красной тревоги */
+  --ok:#1B7A4C; --ok-50:#E4F5EB; --ok-line:#7CCBA1;
+  --oops:#8A4B12; --oops-50:#FFF3E0; --oops-line:#EDBE7C;
+  /* радиусы, тени, отступы */
+  --r-xs:10px; --r-sm:14px; --r-md:18px; --r-lg:24px; --r-xl:30px;
+  --sh-1:0 1px 2px rgba(23,33,63,.05),0 6px 16px -4px rgba(23,33,63,.08);
+  --sh-2:0 2px 4px rgba(23,33,63,.05),0 14px 30px -8px rgba(23,33,63,.14);
+  --sh-up:0 -10px 30px -12px rgba(23,33,63,.18);
+  --hl-top:inset 0 2px 0 rgba(255,255,255,.55);
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px;
+  --f-display:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --f-body:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  /* старые имена токенов, которыми пользуются темы, — на новые значения */
+  --card:var(--surface); --soft:var(--surface-2); --hl:var(--brand-50);
+  --accent:var(--ink); --accentd:#0D1430;
+  --okd:#14603B; --okbg:var(--ok-50); --bad:var(--oops); --badd:#6E3A0C; --badbg:var(--oops-50);
+  --gold:#F5A524; --goldbg:#FFF4DE; --fire:#F07A2B;
+  --ma:var(--mk-minute); --mad:var(--math-lo); --mabg:var(--math-50);
+  --ru:var(--rus); --rud:var(--rus-lo); --rubg:var(--rus-50);
+  --display:var(--f-display); --body:var(--f-body);
+}
+/* цвет предмета для шапки и карточки темы */
+.ds .s-ma{--subj:var(--math);--subj-hi:var(--math-hi);--subj-lo:var(--math-lo);--subj-50:var(--math-50);--on-subj:#fff}
+.ds .s-ru{--subj:var(--rus);--subj-hi:var(--rus-hi);--subj-lo:var(--rus-lo);--subj-50:var(--rus-50);--on-subj:#fff}
+.ds .s-kz{--subj:var(--kaz);--subj-hi:var(--kaz-hi);--subj-lo:var(--kaz-lo);--subj-50:var(--kaz-50);--on-subj:var(--ink)}
+.ds .s-wo{--subj:var(--world);--subj-hi:var(--world-hi);--subj-lo:var(--world-lo);--subj-50:var(--world-50);--on-subj:#fff}
+
+.ds body{font-family:var(--f-body);font-weight:500;font-size:17px;line-height:1.5;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+.ds h1,.ds h2,.ds h3{font-family:var(--f-display);letter-spacing:-.01em}
+.ds h1{font-size:1.85rem;font-weight:900;line-height:1.1}
+.ds h2{font-size:1.3rem;font-weight:900}
+.ds h3{font-size:1.05rem;font-weight:800}
+.ds .eyebrow{font-size:.78rem;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+.ds button:focus-visible,.ds a:focus-visible,.ds summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.ds .card{border:0;border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1);padding:var(--sp-4)}
+
+/* ---------- кнопки: главная (янтарь) и вторичная. Форма — своя «клавиша»: скруглённый прямоугольник с полкой снизу ---------- */
+.ds .btn{font-family:var(--f-display);font-weight:900;font-size:1.08rem;letter-spacing:0;text-transform:none;line-height:1.2;
+  min-height:56px;padding:15px 22px;border:0;border-radius:var(--r-md);color:var(--on-brand);
+  background:linear-gradient(180deg,var(--brand-hi),var(--brand) 70%);box-shadow:var(--hl-top),0 4px 0 var(--brand-lo),0 12px 20px -10px rgba(217,134,15,.55)}
+.ds .btn:active:not(:disabled){transform:translateY(3px);box-shadow:var(--hl-top),0 1px 0 var(--brand-lo),0 4px 10px -6px rgba(217,134,15,.5)}
+.ds .btn.okb{background:linear-gradient(180deg,var(--brand-hi),var(--brand) 70%);box-shadow:var(--hl-top),0 4px 0 var(--brand-lo),0 12px 20px -10px rgba(217,134,15,.55)}
+.ds .btn.ghost{background:var(--surface);color:var(--ink);border:2px solid var(--line);box-shadow:0 3px 0 var(--line)}
+.ds .btn.ghost:active:not(:disabled){box-shadow:0 1px 0 var(--line)}
+.ds .btn:disabled{background:var(--surface-2);color:var(--muted);box-shadow:0 3px 0 var(--line);cursor:default}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .ds .btn:hover:not(:disabled){transform:translateY(-1px);filter:saturate(1.08)}
+  .ds .btn.ghost:hover:not(:disabled){border-color:var(--line-2)}
+}
+.ds .linkbtn{color:var(--ink-2);font-weight:800;min-height:48px}
+.ds .iconbtn{min-width:48px;min-height:48px;color:var(--ink-2);border-radius:var(--r-sm)}
+.ds .back{color:var(--ink-2);min-height:48px}
+
+/* ---------- фишки: серия, звёзды ---------- */
+.ds .chips{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap}
+.ds .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px 6px 10px;border-radius:999px;background:var(--surface);box-shadow:var(--sh-1);font-weight:900;font-variant-numeric:tabular-nums}
+.ds .chip svg{width:22px;height:22px}
+.ds .chip.fire svg{color:var(--fire)} .ds .chip.gold svg{color:var(--gold)} .ds .chip.off{color:var(--muted)} .ds .chip.off svg{filter:grayscale(1);opacity:.6}
+.ds .chip small{font-size:.8rem;font-weight:700;color:var(--muted)}
+.ds .namechip{border:0;background:var(--surface);box-shadow:var(--sh-1);min-height:48px;font-weight:800}
+
+/* ---------- карточка темы: цвет предмета, мягкий объём ---------- */
+.ds .topic{position:relative;overflow:hidden;border-radius:var(--r-xl);padding:var(--sp-5) var(--sp-5) var(--sp-5);color:var(--on-subj);
+  background:radial-gradient(60% 75% at 92% 100%,var(--subj-hi) 0%,transparent 70%),linear-gradient(160deg,var(--subj) 0%,var(--subj-lo) 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 8px 0 -2px var(--subj-lo),0 18px 30px -14px rgba(23,33,63,.35);display:flex;flex-direction:column;gap:6px;min-height:150px}
+.ds .topic .t-sub{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.95rem;opacity:.95}
+.ds .topic .t-sub svg{width:22px;height:22px}
+.ds .topic h1{color:inherit;font-size:2rem;max-width:62%}
+.ds .topic .t-meta{font-weight:700;font-size:.95rem;opacity:.95;max-width:60%}
+.ds .topic .t-art{position:absolute;right:-6px;bottom:-10px;width:44%;max-width:170px;pointer-events:none}
+.ds .topic .t-art svg{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 14px rgba(10,20,50,.3))}
+
+/* ---------- путь урока: узлы (пройден / текущий / открыт / закрыт) ---------- */
+.ds .path{position:relative;display:flex;flex-direction:column;gap:var(--sp-3);padding-left:0}
+.ds .path::before{content:"";position:absolute;left:23px;top:24px;bottom:24px;width:4px;border-radius:2px;background:var(--line-2)}
+.ds .pstep{position:relative;display:grid;grid-template-columns:48px 1fr;gap:var(--sp-3);align-items:center;width:100%;text-align:left;background:none;border:0;padding:0;color:var(--ink)}
+.ds .pnode{position:relative;z-index:1;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--muted);box-shadow:0 0 0 4px var(--bg),var(--sh-1)}
+.ds .pnode svg{width:24px;height:24px}
+.ds .pcard{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:72px;justify-content:center;padding:12px 16px;border-radius:var(--r-lg);background:var(--surface);box-shadow:0 3px 0 var(--line),var(--sh-1);border:2px solid transparent}
+.ds .pcard b{font-size:1.08rem;line-height:1.25;font-weight:900}
+.ds .pcard .p-sub{font-size:.88rem;font-weight:700;color:var(--muted)}
+.ds .pcard .p-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ds .pcard .stars svg{width:16px;height:16px}
+.ds .pstep.is-done .pnode{background:var(--ok);color:#fff}
+.ds .pstep.is-current .pnode{background:linear-gradient(180deg,var(--brand-hi),var(--brand));color:var(--ink);box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--brand-50),0 4px 0 var(--brand-lo)}
+.ds .pstep.is-current .pcard{border-color:var(--brand);background:var(--brand-50);box-shadow:0 3px 0 var(--brand-lo),var(--sh-1)}
+.ds .pstep.is-open .pnode{color:var(--ink);box-shadow:0 0 0 4px var(--bg),inset 0 0 0 3px var(--line-2)}
+.ds .pstep.is-locked .pnode{background:var(--surface-2);color:var(--muted);box-shadow:0 0 0 4px var(--bg)}
+.ds .pstep.is-locked .pcard{background:var(--surface-2);box-shadow:none}
+.ds .pstep.is-locked .pcard b{color:var(--ink-2)}
+.ds .pstep:active:not(.is-locked) .pcard{transform:translateY(2px);box-shadow:0 1px 0 var(--line),var(--sh-1)}
+.ds .pstep.is-current:active .pcard{box-shadow:0 1px 0 var(--brand-lo)}
+@media (prefers-reduced-motion:no-preference){
+  .ds .pstep.is-current .pnode{animation:ds-ring 2.4s ease-in-out infinite}
+  @keyframes ds-ring{0%,100%{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--brand-50),0 4px 0 var(--brand-lo)}50%{box-shadow:0 0 0 4px var(--bg),0 0 0 12px rgba(245,165,36,.18),0 4px 0 var(--brand-lo)}}
+}
+
+/* ---------- прогресс-бар ---------- */
+.ds .pbar{height:12px;border-radius:6px;background:var(--surface-3)}
+.ds .pbar i{background:linear-gradient(180deg,var(--subj-hi,var(--brand-hi)),var(--subj,var(--brand)));border-radius:6px;box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
+
+/* ---------- вариант ответа: обычный / выбран / верно / неверно ---------- */
+.ds .opt{position:relative;min-height:56px;padding:12px 16px;border:2px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font-family:var(--f-display);font-weight:800;font-size:1.1rem;box-shadow:0 3px 0 var(--line)}
+.ds .opt:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.ds .opt[aria-pressed="true"]{border-color:var(--ink);background:var(--brand-50);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.ds .opt.ok{border-color:var(--ok-line);background:var(--ok-50);color:var(--ok);box-shadow:0 3px 0 var(--ok-line)}
+.ds .opt.bad{border-color:var(--oops-line);border-style:dashed;background:var(--oops-50);color:var(--oops);box-shadow:none}
+.ds .opt.ok::after,.ds .opt.bad::after,.ds .fopt.ok::after,.ds .fopt.bad::after,.ds .sgn.ok::after,.ds .sgn.bad::after{content:"";position:absolute;top:-9px;right:-7px;width:24px;height:24px;border-radius:50%;background:var(--ok) center/14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");box-shadow:0 0 0 3px var(--surface)}
+.ds .opt.bad::after,.ds .fopt.bad::after,.ds .sgn.bad::after{background-color:#B9773A;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E")}
+
+/* ---------- кнопка «Что нужно сделать?»: крупная, заметная, но не спорит с главной ---------- */
+.ds .helpbtn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:6px 16px 6px 8px;border:2px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font-family:var(--f-display);font-weight:900;font-size:1rem;line-height:1.15;text-align:left;box-shadow:0 3px 0 var(--line),var(--sh-1)}
+.ds .helpbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.ds .helpbtn .q{width:34px;height:34px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--f-display);font-weight:900;font-size:1.15rem;flex:none;transform:rotate(45deg)}
+.ds .helpbtn .q>*{transform:rotate(-45deg)}
+.ds .helpbtn.nudge{outline:3px solid var(--brand);outline-offset:3px}
+
+/* ---------- обратная связь (панель снизу): спокойная ---------- */
+.ds .checkbar{background:var(--surface);border:0;border-radius:var(--r-lg) var(--r-lg) 0 0;box-shadow:var(--sh-up)}
+.ds .checkbar.ok{background:var(--ok-50)}
+.ds .checkbar.bad{background:var(--oops-50)}
+.ds .verdict{gap:12px}
+.ds .verdict .v{font-family:var(--f-display);font-weight:900;font-size:1.3rem;line-height:1.2}
+.ds .checkbar.ok .v{color:var(--ok)}
+.ds .checkbar.bad .v{color:var(--oops)}
+.ds .vbadge{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;color:#fff;background:var(--ok);box-shadow:0 3px 0 var(--okd)}
+.ds .vbadge svg{width:26px;height:26px}
+.ds .checkbar.bad .vbadge{background:#A8692A;box-shadow:0 3px 0 #7E4D1C}
+.ds .why{font-weight:700;color:var(--ink)}
+
+/* ---------- вкладки ---------- */
+.ds nav.tabs{background:var(--surface);border-top:0;box-shadow:var(--sh-up);border-radius:var(--r-lg) var(--r-lg) 0 0}
+.ds nav.tabs button{color:var(--muted);border:0;border-radius:var(--r-md);min-height:56px;font-weight:800}
+.ds nav.tabs button[aria-current="page"]{color:var(--ink);background:var(--brand-50);border:0}
+.ds nav.tabs button[aria-current="page"] svg{color:var(--brand-lo)}
+
+/* ---------- лист снизу ---------- */
+.ds .scrim{background:rgba(23,33,63,.42)}
+.ds .sheet{background:var(--bg);border-radius:var(--r-xl) var(--r-xl) 0 0}
+.ds .toast{border:0;box-shadow:var(--sh-2);border-radius:var(--r-md)}
+.ds .tile{border:0;border-radius:var(--r-md);background:var(--surface);box-shadow:var(--sh-1)}
+.ds .tile .h{background:none;color:var(--muted);font-size:.8rem;letter-spacing:.02em;text-transform:none;padding:10px 4px 0}
+.ds .tile .b{color:var(--ink);font-size:1.5rem;font-weight:900;padding:2px 4px 12px}
+.ds .bubble{border:0;box-shadow:var(--sh-1);border-radius:var(--r-md);font-weight:700}
+.ds .bubble::before{border:0;box-shadow:-2px 2px 2px rgba(23,33,63,.04)}
+@media (prefers-reduced-motion:no-preference){.ds .opt,.ds .helpbtn,.ds .pcard,.ds .btn{transition:transform .12s ease,box-shadow .12s ease,background-color .15s,border-color .15s}}
+
+/* ======================================================================================
+   РУРУ. Слои: тень → тело (webp) + лицо (SVG-линии на экране) → кристалл со свечением.
+   Размеры: --w — ширина тела. sm — в заданиях (тело ~56–60 px), md — на пути, lg — итог и главная.
+   Эмоции: data-mood = idle | happy | thinking | oops | surprised. Поворот к цели: --lx, --ly от −1 до 1 (U.ruruLook).
+   ====================================================================================== */
+.ruru{--w:56px;--lx:0;--ly:0;position:relative;width:calc(var(--w)*1.12);height:calc(var(--w)*1.56);flex:none;pointer-events:none;-webkit-user-select:none;user-select:none}
+.ruru--md{--w:84px}
+.ruru--lg{--w:180px}
+.ruru>*{position:absolute;left:50%}
+.ruru__shadow{bottom:0;width:calc(var(--w)*.62);height:calc(var(--w)*.1);margin-left:calc(var(--w)*-.31);border-radius:50%;background:radial-gradient(closest-side,rgba(64,42,10,.38),rgba(64,42,10,0));opacity:.55}
+.ruru__float{top:0;width:var(--w);height:calc(var(--w)*1.062);margin-left:calc(var(--w)*-.5)}
+.ruru__pop,.ruru__tilt{position:absolute;inset:0}
+.ruru__tilt{transform:rotate(calc(var(--lx)*7deg)) translateX(calc(var(--lx)*var(--w)*.03));transform-origin:50% 60%;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.ruru__body{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 calc(var(--w)*.04) calc(var(--w)*.05) rgba(70,45,15,.22)) drop-shadow(0 0 1px rgba(70,45,15,.25))}
+/* экран-лицо: left 21.0%, top 27.9%, width 62.9%, height 43.9% — измерено по ruru-body-512.webp */
+.ruru__face{position:absolute;left:21%;top:27.9%;width:62.9%;height:43.9%;overflow:visible;filter:drop-shadow(0 0 1.5px #FFB548) drop-shadow(0 0 4px rgba(255,170,60,.55))}
+.ruru__face .fg{opacity:0;transform:scale(.85);transform-box:fill-box;transform-origin:center;transition:opacity .22s ease,transform .3s cubic-bezier(.3,1.5,.5,1)}
+.ruru__face .fl{transform:translate(calc(var(--lx)*9px),calc(var(--ly)*6px));transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.ruru__face path,.ruru__face ellipse,.ruru__face line{fill:none;stroke:#FFD48C;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.ruru__face .dot{fill:#FFD48C;stroke:none}
+.ruru--sm .ruru__face path,.ruru--sm .ruru__face ellipse,.ruru--sm .ruru__face line{stroke-width:10}
+.ruru[data-mood="idle"] .f-idle,.ruru[data-mood="happy"] .f-happy,.ruru[data-mood="thinking"] .f-thinking,.ruru[data-mood="oops"] .f-oops,.ruru[data-mood="surprised"] .f-surprised{opacity:1;transform:none}
+.ruru__crystal{top:calc(var(--w)*1.08);width:calc(var(--w)*.25);height:calc(var(--w)*.25);margin-left:calc(var(--w)*-.125)}
+.ruru__crystal img{position:relative;width:100%;height:100%;display:block;filter:drop-shadow(0 calc(var(--w)*.02) calc(var(--w)*.025) rgba(150,80,0,.35))}
+.ruru__glow{position:absolute;left:50%;top:50%;width:260%;height:260%;margin:-130% 0 0 -130%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,77,.6),rgba(255,196,77,0));opacity:.6}
+@media (prefers-reduced-motion:no-preference){
+  .ruru__float{animation:ruru-float 3.2s ease-in-out infinite}
+  .ruru__crystal{animation:ruru-float-c 3.2s ease-in-out .35s infinite}
+  .ruru__shadow{animation:ruru-shadow 3.2s ease-in-out infinite}
+  .ruru__glow{animation:ruru-glow 3.2s ease-in-out .35s infinite}
+  .ruru[data-mood="idle"] .f-idle .eye{animation:ruru-blink 4.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  .ruru.is-pop[data-mood="happy"] .ruru__pop{animation:ruru-hop .55s cubic-bezier(.3,1.6,.5,1)}
+  .ruru.is-pop[data-mood="oops"] .ruru__pop{animation:ruru-wobble .5s ease-in-out}
+  .ruru.is-pop[data-mood="surprised"] .ruru__pop{animation:ruru-hop .4s ease-out}
+  @keyframes ruru-float{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--w)*-.06))}}
+  @keyframes ruru-float-c{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--w)*-.085))}}
+  @keyframes ruru-shadow{0%,100%{transform:scaleX(1);opacity:.6}50%{transform:scaleX(.8);opacity:.38}}
+  @keyframes ruru-glow{0%,100%{opacity:.45;transform:scale(.9)}50%{opacity:.9;transform:scale(1.12)}}
+  @keyframes ruru-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+  @keyframes ruru-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(calc(var(--w)*-.12)) scale(1.04,.97)}70%{transform:translateY(0) scale(.98,1.02)}100%{transform:none}}
+  @keyframes ruru-wobble{0%,100%{transform:none}25%{transform:rotate(-5deg)}50%{transform:rotate(4deg)}75%{transform:rotate(-2deg)}}
+}
+@media (prefers-reduced-motion:reduce){.ruru *{transition:none!important}}

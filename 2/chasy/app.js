@@ -6,7 +6,17 @@
 "use strict";
 const TOPIC={grade:'2',id:'chasy'};
 const ev=(name,...rest)=>U.ev(TOPIC,name,...rest);
-const {$,esc,I,mascot}=U;
+const {$,esc,I}=U;
+/* дизайн-система v1: Руру и значки обратной связи. Руру маленький в заданиях, крупный — только на итоге. */
+const RR='#rr';
+const mood=m=>U.ruruMood(RR,m);
+const look=t=>U.ruruLook(RR,t);
+const VI={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  oops:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>',
+  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+  calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7.5 8.5h3M9 7v3M13.5 8.5h3M7.5 15.5l3-3M10.5 15.5l-3-3M13.5 14h3M13.5 16.5h3"/></svg>'};
+const verdict=(ok,text)=>`<div class="verdict"><span class="vbadge">${ok?VI.ok:VI.oops}</span><span class="v">${text}</span></div>`;
+const lessonTop=(i,N,tag)=>`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="lbar"><span class="lsubj">Математика · Часы · ${tag}</span><div class="pbar"><i style="width:${i/N*100}%"></i></div></div><span class="cnt">${i+1}/${N}</span></div>`;
 let D=null,S=null,tab='levels',CUR=null,LN=null;
 const NSELF=7,NEED=5; // «Сам»: 7 заданий, уровень пройден от 5 верных (≥70%)
 
@@ -371,21 +381,23 @@ const discFor=id=>{
   return`<span class="disctx">${{b1:'24 ч',b2:'ч → мин',b3:'&gt; &lt; ='}[id]}</span>`;
 };
 function renderLevels(){
+  const st=U.streak(TOPIC.id),on=U.activeToday(TOPIC.id),all=allLevels(),nDone=all.filter(id=>lvState(id).done).length;
   app().innerHTML=`
-  <div class="topbar"><a class="back" id="back" href="${esc(U.link('../'))}">${I.back}2 класс</a><div id="name"></div></div>
-  <header class="hello"><span class="eyebrow">Математика · 2 класс</span><h1>Часы и время</h1></header>
-  ${U.statsBar(TOPIC.id)}
-  <div class="mascotline">${mascot('happy')}<div class="bubble">${greetText()}</div></div>
+  <div class="topbar"><a class="back" id="back" href="${esc(U.link('../'))}">${I.back}2 класс</a><div class="chips"><span class="chip fire ${on?'':'off'}" title="Дней подряд">${I.fire}${st}<small>${U.plural(st,'день','дня','дней')}</small></span><span class="chip gold" title="Звёзды">${I.star('var(--gold)')}${totalStars()}</span></div></div>
+  <div id="name"></div>
+  <div class="greet">${U.ruru({size:'md',mood:'happy',id:'rr'})}<div class="bubble">${greetText()}</div></div>
+  <header class="topic s-ma"><span class="t-sub">${VI.calc}Математика · 2 класс</span><h1>Часы и время</h1><span class="t-meta">Пройдено ${nDone} из ${all.length} ${U.plural(all.length,'уровня','уровней','уровней')}</span><span class="t-art">${dial({h:10,m:10})}</span></header>
   ${D.sections.map(sec=>{const rec=sec.levels.find(id=>unlocked(id)&&!lvState(id).done);
     return`<section class="sec"><div class="sechead"><h2>${esc(sec.name)}</h2><span class="small muted">${sec.levels.length} ${U.plural(sec.levels.length,'уровень','уровня','уровней')}</span></div>
-    ${sec.levels.map(id=>{const L=D.levels[id],s=lvState(id),un=unlocked(id),p=prevOf(id);
-      return`<button type="button" class="lvl ${un?'':'locked'} ${id===rec?'rec':''} ${s.stars>=3?'done':''}" data-lv="${id}">
-      <span class="disc">${un?discFor(id):I.lock}</span>
-      <span class="tx"><span class="eyebrow">Уровень ${lvLabel(id)}</span><b>${esc(L.name)}</b>${U.starRow(s.stars,3)}
-      <span class="small muted">${un?(s.runs?'Лучший результат: '+s.best+'%':'Узнай · Вместе · Сам · 8–10 минут'):'Откроется, когда пройдёшь '+lvLabel(p)}</span></span>
-      <span class="go">${un?I.arrow:''}</span></button>`}).join('')}</section>`}).join('')}
+    <div class="path">${sec.levels.map(id=>{const L=D.levels[id],s=lvState(id),un=unlocked(id),p=prevOf(id);
+      const cls=!un?'is-locked':id===rec?'is-current':s.done?'is-done':'is-open';
+      const node=!un?I.lock:id===rec?VI.play:s.done?VI.ok:`<span class="nlbl">${lvLabel(id)}</span>`;
+      return`<button type="button" class="pstep ${cls}" data-lv="${id}"${!un?' aria-disabled="true"':''}>
+      <span class="pnode">${node}</span>
+      <span class="pcard"><span class="p-top"><span class="eyebrow">Уровень ${lvLabel(id)}</span>${un&&s.runs?U.starRow(s.stars,3):''}</span><b>${esc(L.name)}</b>
+      <span class="p-sub">${un?(s.runs?'Лучший результат: '+s.best+'%':'Узнай · Вместе · Сам · 8–10 минут'):'Откроется, когда пройдёшь '+lvLabel(p)}</span></span></button>`}).join('')}</div></section>`}).join('')}
   <p class="small muted">Оба раздела можно проходить в любом порядке. Тренажёр объясняет, что нужно сделать. Решаешь ты сам.</p>`;
-  U.nameUI($('#name'),()=>{const b=document.querySelector('.bubble');if(b)b.innerHTML=greetText()});
+  U.nameUI($('#name'),()=>{const b=document.querySelector('.greet .bubble');if(b)b.innerHTML=greetText()});
   app().querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const id=b.dataset.lv;if(!unlocked(id)){U.toast(`Сначала пройди уровень ${lvLabel(prevOf(id))}: нужно ${NEED} верных ответов из ${NSELF}.`,2800);return}startLevel(id)});
 }
 
@@ -409,7 +421,7 @@ function quitSheet(){
    <button type="button" class="btn wide" id="q-stay">Продолжить урок</button><button type="button" class="btn wide ghost" id="q-go">Выйти</button>`);
   $('#q-stay').onclick=closeSheet;$('#q-go').onclick=()=>{closeSheet();stopAll();CUR=null;LN=null;go('levels')};
 }
-function closeSheet(){U.stop();$('#sheet').innerHTML=''}
+function closeSheet(){U.stop();$('#sheet').innerHTML='';const r=$(RR);if(r&&CUR&&!CUR.checked){look(null);mood('idle')}}
 function sheet(html){$('#sheet').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
   $('#scrim').onclick=e=>{if(e.target.id==='scrim')closeSheet()}}
 function say(t){const m=$('#msg');if(m)m.textContent=t}
@@ -552,9 +564,9 @@ function renderLearn(){
   inLesson(true);const id=LN.id,sc=LN.list[LN.i],N=LN.list.length;
   LN.st={};LN.done=false;
   const again=S.learned[id]||lvState(id).runs>0;
-  app().innerHTML=`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="pbar"><i style="width:${LN.i/N*100}%"></i></div><span class="cnt">${LN.i+1}/${N}</span></div>
+  app().innerHTML=`${lessonTop(LN.i,N,lvLabel(id))}
   ${stg('learn')}
-  <div class="qhead"><span class="lvtag">${lvLabel(id)} · Узнай</span><h2 class="qtitle sm">${esc(sc.say)}</h2>${speakBtn()}</div>
+  <div class="buddy">${U.ruru({size:'sm',id:'rr'})}<div class="qhead"><h2 class="qtitle sm">${esc(sc.say)}</h2>${speakBtn()}</div></div>
   <div class="card board" id="board"></div>
   ${again?'<p class="skiprow"><button type="button" class="linkbtn" id="skip">Я уже знаю — к заданиям</button></p>':''}`;
   $('#quit').onclick=quitSheet;
@@ -567,8 +579,8 @@ const startT=(h,m)=>((h+4)%12)*60+((m+25)%60);
 function learnDone(){
   if(LN.done)return;LN.done=true;stopHint();const sc=LN.list[LN.i],last=LN.i>=LN.list.length-1,cb=$('#checkbar');
   cb.hidden=false;cb.className='checkbar ok';
-  $('#checkin').innerHTML=`<div class="verdict">${mascot('happy')}<span class="v">${esc(sc.ok)}</span></div><button type="button" class="btn wide nextpulse" id="lnext">${last?'К заданиям':'Дальше'}</button>`;
-  joy();
+  $('#checkin').innerHTML=`${verdict(true,esc(sc.ok))}<button type="button" class="btn wide nextpulse" id="lnext">${last?'К заданиям':'Дальше'}</button>`;
+  joy();mood('happy');
   if(U.autoSpeakOn())U.speak(sc.ok);
   $('#lnext').onclick=()=>{U.stop();LN.i++;if(LN.i>=LN.list.length){S.learned[LN.id]=true;save();ev('learn',LN.id);startTogether(LN.id)}else renderLearn()};
 }
@@ -787,10 +799,11 @@ const curQ=()=>CUR.item.steps[CUR.sub];
 function taskTitle(){return inFinal()?CUR.item.title:curQ().q}
 function renderLesson(){
   inLesson(true);const id=CUR.id,N=CUR.list.length,tg=CUR.stage==='together';
-  app().innerHTML=`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="pbar"><i style="width:${CUR.i/N*100}%"></i></div><span class="cnt">${CUR.i+1}/${N}</span></div>
+  app().innerHTML=`${lessonTop(CUR.i,N,lvLabel(id))}
   ${stg(CUR.stage)}
-  <div class="qhead"><span class="lvtag">${lvLabel(id)} · ${tg?'Вместе':'Сам'}</span><h2 class="qtitle">${taskTitle()}</h2>
-  ${tg?speakBtn():''}<button type="button" class="helpbtn" id="help"><span class="q">?</span><span>Что нужно сделать?</span></button></div>
+  <div class="buddy">${U.ruru({size:'sm',id:'rr'})}<button type="button" class="helpbtn" id="help"><span class="q"><span>?</span></span><span>Что нужно сделать?</span></button></div>
+  <div class="qhead"><h2 class="qtitle">${taskTitle()}</h2>
+  ${tg?speakBtn():''}</div>
   <div class="card board" id="board"></div>`;
   $('#quit').onclick=quitSheet;$('#help').onclick=openHelp;
   const sp=$('#say');if(sp)sp.onclick=()=>U.speak(strip(taskTitle()));
@@ -857,10 +870,10 @@ function onBoard(e){
 }
 function subAnswer(i){
   if(CUR.qok)return;const Q=curQ(),o=Q.opts[i];
-  if(o.ok){o.done=true;CUR.qok=true;CUR.sayMsg='Верно!';CUR.notes.push(Q.sum);CUR.qpic='';drawSub();chime();
+  if(o.ok){o.done=true;CUR.qok=true;CUR.sayMsg='Верно!';CUR.notes.push(Q.sum);CUR.qpic='';drawSub();chime();mood('happy');
     ADV=setTimeout(()=>{CUR.sub++;CUR.qok=false;CUR.sayMsg='';CUR.qpic='';renderLesson()},reduceMotion()?500:850)}
   else{o.bad=true;if(o.err){ev('err',o.err,CUR.id);S.errT[o.err]=(S.errT[o.err]||0)+1;save()}
-    CUR.sayMsg=o.why||'Не совсем. Посмотри на часы и выбери другой ответ.';CUR.qpic=o.pic?`<div class="answer">${unitPic(...o.pic)}</div>`:'';drawSub();}
+    CUR.sayMsg=o.why||'Не совсем. Посмотри на часы и выбери другой ответ.';CUR.qpic=o.pic?`<div class="answer">${unitPic(...o.pic)}</div>`:'';drawSub();mood('oops');}
 }
 function canCheck(){
   const it=CUR.item,st=CUR.st;
@@ -1004,7 +1017,8 @@ function check(){
   const last=CUR.i>=CUR.list.length-1,cb=$('#checkbar');cb.className='checkbar '+(r.ok?'ok':'bad');
   const reveal=tg&&!r.ok&&CUR.tries>=1;if(tg&&!r.ok)CUR.tries++;
   const again=tg&&!r.ok&&!reveal;
-  $('#checkin').innerHTML=`<div class="verdict">${mascot(r.ok?'happy':'think')}<span class="v">${r.ok?(!tg&&CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):again?'Почти. Давай разберём':'Посмотри, как правильно'}</span></div>
+  look(null);mood(r.ok?'happy':'oops');
+  $('#checkin').innerHTML=`${verdict(r.ok,r.ok?(!tg&&CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):again?'Почти. Давай разберём':'Посмотри, как правильно')}
    ${r.ok&&r.note?`<p class="why">${esc(r.note)}</p>`:''}
    ${!tg&&r.ok&&CUR.helped?'<p class="why">Задание с подсказкой не идёт в зачёт. Следующее попробуй сам, и оно засчитается.</p>':''}
    ${r.ok?'':`<div class="answer">${again?(r.ans||''):(r.ans||'')}${again?'':`<p class="anst">${esc(r.ansText)}</p>`}${r.anim?'<p class="cnttxt" id="cnt"></p>':''}</div><p class="why">${esc(r.why||'Посмотри на часы: вот правильный ответ.')}</p>`}
@@ -1025,7 +1039,7 @@ function finish(){
   const L=secOf(id).levels,nxt=L[L.indexOf(id)+1]||null;
   const opened=!wasDone&&s.done&&nxt;
   const wrong=[...new Set(CUR.wrong)],hinted=[...new Set(CUR.hinted)];
-  app().innerHTML=`<div class="card finish">${mascot(pct>=70?'wow':'happy')}
+  app().innerHTML=`<div class="card finish">${U.ruru({size:'lg',mood:'happy',id:'rr'})}
    <h1>${pct>=70?'Уровень пройден!':'Хорошая тренировка!'}</h1>
    ${U.starRow(stars,3)}
    <div class="tiles"><div class="tile" style="--tc:var(--ok)"><span class="h">Верно</span><span class="b">${CUR.ok}/${N}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${stars}</span></div><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${U.streak(TOPIC.id)}</span></div></div>
@@ -1037,6 +1051,7 @@ function finish(){
     ${s.done&&nxt?`<button type="button" class="btn wide" id="f-next">Уровень ${lvLabel(nxt)}</button>`:''}
     <button type="button" class="btn wide ${s.done&&nxt?'ghost':''}" id="f-again">Ещё раз</button>
     <button type="button" class="btn wide ghost" id="f-home">К уровням</button></div></div>`;
+  requestAnimationFrame(()=>mood('happy'));
   const nx=$('#f-next');if(nx)nx.onclick=()=>startLevel(nxt);
   $('#f-again').onclick=()=>startLevel(id);$('#f-home').onclick=()=>go('levels');
   window.scrollTo(0,0);
@@ -1069,6 +1084,7 @@ function openHelp(){
   HELP={id,say:H.say,ex:pick(pool.length?pool:H.examples),k:0,ring:ringOn(id)};
   if(!CUR.checked){CUR.helped=true;clearTimeout(NUDGE);const b=$('#help');if(b)b.classList.remove('nudge')}
   ev('help',id);drawHelp();
+  mood('thinking');look('.sheet .exbox');
 }
 function exVisual(ex,st,ring){
   if(ex.time){const t=parseT(st&&st.show?st.show:ex.time);return`<div class="dialwrap">${dial({h:t.h,m:t.m,hl:st&&st.hl,arc:st&&st.arc,small:true,ring:!!ring})}</div>`}
@@ -1078,7 +1094,7 @@ function exVisual(ex,st,ring){
 function drawHelp(){
   const ex=HELP.ex,st=ex.steps[HELP.k],last=HELP.k>=ex.steps.length-1;
   sheet(`<div class="sheethead"><h2>Что нужно сделать?</h2><button type="button" class="iconbtn" id="h-x" aria-label="Закрыть">${I.x}</button></div>
-   <div class="mascotline">${mascot('happy')}<div class="bubble">${esc(HELP.say)}</div></div>
+   <div class="mascotline">${U.ruru({size:'sm',mood:'thinking',id:'rrh'})}<div class="bubble">${esc(HELP.say)}</div></div>
    ${U.canSpeak()?`<button type="button" class="btn ghost" id="h-say" style="align-self:flex-start;display:flex;gap:8px;align-items:center;padding:9px 14px;font-size:.85rem"><span style="width:22px;height:22px;display:inline-grid">${I.speaker}</span>Послушать</button>`:''}
    <div class="exbox"><span class="lbl">Пример на другом ${HELP.id[0]==='a'?'времени':'числе'}</span><p class="lead">${ex.icon?`<span class="mini">${ICON[ex.icon]}</span>`:''}${esc(ex.lead)}</p>
     ${exVisual(ex,st,HELP.ring)}
@@ -1086,7 +1102,7 @@ function drawHelp(){
     <div class="row" style="justify-content:space-between"><span class="stepdots">${ex.steps.map((_,i)=>`<i class="${i<=HELP.k?'on':''}"></i>`).join('')}</span>
     <button type="button" class="btn ghost" id="h-step">${last?'Сначала':'Дальше'}</button></div></div>
    <button type="button" class="btn wide" id="h-ok">Понятно, попробую сам</button>`);
-  $('#h-x').onclick=closeSheet;$('#h-ok').onclick=closeSheet;
+  $('#h-x').onclick=closeSheet;$('#h-ok').onclick=closeSheet;U.ruruLook('#rrh','.sheet .exbox');
   $('#h-step').onclick=()=>{HELP.k=last?0:HELP.k+1;drawHelp()};
   const sp=$('#h-say');if(sp)sp.onclick=()=>U.speak(HELP.say+' '+ex.lead+'. '+ex.steps.map(s=>s.text).join(' '));
 }
@@ -1175,5 +1191,5 @@ if(/[?&]debug=1/.test(location.search))window.__chasy={cur:()=>CUR,ln:()=>LN,hel
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
   D=d;U.setStars(TOPIC.id,totalStars());
   renderTabs();route();ev('open');
-}).catch(e=>{app().innerHTML=`<div class="card empty">${mascot('think')}<h2>Не получилось загрузить задания</h2><p class="muted">Проверь интернет и обнови страницу.</p><button type="button" class="btn" onclick="location.reload()">Обновить</button></div>`});
+}).catch(e=>{app().innerHTML=`<div class="card empty">${U.ruru({size:'md',mood:'oops'})}<h2>Не получилось загрузить задания</h2><p class="muted">Проверь интернет и обнови страницу.</p><button type="button" class="btn" onclick="location.reload()">Обновить</button></div>`});
 })();
