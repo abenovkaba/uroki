@@ -11,12 +11,17 @@ const {$,esc,I}=U;
 const RR='#rr';
 const mood=m=>U.ruruMood(RR,m);
 const look=t=>U.ruruLook(RR,t);
-const VI={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+const VI={arr:'<svg class="arr" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h19M16 7l7 7-7 7"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  fok:'<svg viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="fiok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFCB45"/><stop offset="1" stop-color="#FDA015"/></linearGradient></defs><circle cx="18" cy="18" r="14" fill="url(#fiok)"/><path d="M11 18.5l4.6 4.6L25 13.6" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  fstar:'<svg viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="fist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFCB45"/><stop offset="1" stop-color="#FDA015"/></linearGradient></defs><path d="M18 3.5l4.4 9 9.9 1.4-7.2 7 1.7 9.8L18 26l-8.8 4.7 1.7-9.8-7.2-7 9.9-1.4z" fill="url(#fist)" stroke="#F59A0E" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  ffire:'<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 3c1.8 6.3 9.6 9.4 9.6 18.6a9.6 9.6 0 0 1-19.2 0c0-4.8 3-8 4.8-9.6 0 3.3 1.7 5 3.2 5C16.4 10.6 14.9 7.4 18 3z" fill="#FDA617"/><path d="M18 19.8c2.4 2.4 4.6 3.9 4.6 7a4.6 4.6 0 0 1-9.2 0c0-2.4 1.5-3.9 4.6-7z" fill="#FFE07A"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   oops:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>',
   play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
   calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7.5 8.5h3M9 7v3M13.5 8.5h3M7.5 15.5l3-3M10.5 15.5l-3-3M13.5 14h3M13.5 16.5h3"/></svg>'};
-const verdict=(ok,text)=>`<div class="verdict"><span class="vbadge">${ok?VI.ok:VI.oops}</span><span class="v">${text}</span></div>`;
-const lessonTop=(i,N,tag)=>`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="lbar"><span class="lsubj">${tag}</span><div class="pbar"><i style="width:${i/N*100}%"></i></div></div><span class="cnt">${i+1}/${N}</span></div>`;
+const verdict=(ok,text)=>ok?`<div class="verdict"><span class="vbadge">${VI.ok}</span><span class="v">${text}</span></div>`:`<div class="verdict is-oops">${U.ruru({size:'md',mood:'oops'})}<span class="v">${text}</span></div>`;
+const lessonTop=(i,N)=>`<div class="ltop"><button type="button" class="iconbtn cbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><span class="lsubj">Математика</span><div class="lprog"><div class="pbar"><i style="width:${i/N*100}%"></i></div><span class="cnt">${i+1} из ${N}</span></div></div>`;
 let D=null,S=null,tab='levels',CUR=null,LN=null;
 const NSELF=7,NEED=5; // «Сам»: 7 заданий, уровень пройден от 5 верных (≥70%)
 
@@ -382,7 +387,18 @@ function greetText(){
   if(st>1)return`Ты занимаешься ${st} ${U.plural(st,'день','дня','дней')} подряд. Продолжим?`;
   return'Продолжим?';
 }
-const greetHTML=()=>`<h1 class="g-h">${U.hello()}</h1><p class="g-p">${greetText()}</p>`;
+// приветствие: имя прямо в заголовке, ✎ рядом открывает ввод имени; без имени — «Привет!» и ссылка «Как тебя зовут?»
+const greetHTML=()=>{const nm=U.getName();
+  return nm?`<h1 class="g-h">Привет, ${esc(nm)}!<button type="button" class="g-edit" id="g-edit" aria-label="Сменить имя">${VI.pen}</button></h1><p class="g-p">${greetText()}</p>`
+    :`<h1 class="g-h">Привет!</h1><button type="button" class="g-ask" id="g-edit">Как тебя зовут?</button><p class="g-p">${greetText()}</p>`};
+function bindGreet(){const b=$('#g-edit');if(b)b.onclick=nameEdit}
+function nameEdit(){
+  const el=$('#name');if(!el)return;const nm=U.getName();
+  el.innerHTML=`<div class="card namecard"><b>${nm?'Новое имя':'Как тебя зовут?'}</b><span class="small muted">Имя видно только на этом телефоне и никуда не отправляется.</span><div class="row" style="flex-wrap:nowrap"><input id="nm-in" class="nmin" maxlength="20" placeholder="Имя" autocomplete="given-name" value="${esc(nm)}"><button class="btn" id="nm-ok" type="button" style="padding:12px 18px;min-height:52px">Готово</button></div></div>`;
+  const inp=$('#nm-in'),close=()=>{el.innerHTML=''},done=()=>{const v=inp.value.trim();if(v)U.setName(v);close();const g=$('.greet .g-txt');if(g){g.innerHTML=greetHTML();bindGreet()}};
+  $('#nm-ok').onclick=done;inp.onkeydown=e=>{if(e.key==='Enter')done();if(e.key==='Escape')close()};inp.focus();
+}
+let SEC=null; // выбранный раздел на пути (только на экране, не сохраняется)
 const discFor=id=>{
   const L={a1:{h:3,m:0},a2:{h:10,m:10},a3:{h:4,m:39},a4:{h:7,m:20,ring:true},a5:{h:9,m:40}}[id];
   if(L)return dial(Object.assign({small:true},L));
@@ -390,22 +406,27 @@ const discFor=id=>{
 };
 function renderLevels(){
   const st=U.streak(TOPIC.id),on=U.activeToday(TOPIC.id),all=allLevels(),nDone=all.filter(id=>lvState(id).done).length;
+  // раздел по умолчанию — тот, где есть текущий (открытый, не пройденный) уровень
+  if(SEC==null){const k=D.sections.findIndex(sec=>sec.levels.some(id=>unlocked(id)&&!lvState(id).done));SEC=k<0?0:k}
+  const sec=D.sections[SEC],rec=sec.levels.find(id=>unlocked(id)&&!lvState(id).done);
   app().innerHTML=`
   <div class="topbar"><a class="back" id="back" href="${esc(U.link('../'))}">${I.back}2 класс</a><div class="chips"><span class="chip fire ${on?'':'off'}" title="Дней подряд">${I.fire}${st}<small>${U.plural(st,'день','дня','дней')}</small></span><span class="chip gold" title="Звёзды">${I.star('var(--gold)')}${totalStars()}</span></div></div>
-  <div id="name"></div>
   <div class="greet"><div class="g-txt">${greetHTML()}</div>${U.ruru({size:'lg',mood:'happy',id:'rr'})}</div>
+  <div id="name"></div>
+  <div class="secsw" role="group" aria-label="Разделы">${D.sections.map((x,i)=>`<button type="button" class="${i===SEC?'on':''}" data-sec="${i}" aria-pressed="${i===SEC}">${esc(x.name)} <span>${x.levels.length}</span></button>`).join('')}</div>
+  <div class="trail">
   <header class="topic s-ma"><span class="t-sub">${VI.calc}Математика · 2 класс</span><h1>Часы и время</h1><span class="t-meta">Пройдено ${nDone} из ${all.length} ${U.plural(all.length,'уровня','уровней','уровней')}</span><span class="t-art"><img src="../../shared/brand/icons/icon-clock-512.webp" width="435" height="512" alt="" decoding="async"></span></header>
-  ${D.sections.map(sec=>{const rec=sec.levels.find(id=>unlocked(id)&&!lvState(id).done);
-    return`<section class="sec"><div class="sechead"><h2>${esc(sec.name)}</h2><span class="small muted">${sec.levels.length} ${U.plural(sec.levels.length,'уровень','уровня','уровней')}</span></div>
-    <div class="path">${sec.levels.map(id=>{const L=D.levels[id],s=lvState(id),un=unlocked(id),p=prevOf(id);
+  <div class="path">${sec.levels.map(id=>{const L=D.levels[id],s=lvState(id),un=unlocked(id);
       const cls=!un?'is-locked':id===rec?'is-current':s.done?'is-done':'is-open';
       const node=!un?I.lock:id===rec?VI.play:s.done?VI.ok:`<span class="nlbl">${lvLabel(id)}</span>`;
-      // на пути — короткое название (L.short), полное — в шапке урока и в aria-label
+      // на пути — короткое название (L.short), полное — в aria-label
       return`<button type="button" class="pstep ${cls}" data-lv="${id}" aria-label="Уровень ${lvLabel(id)}: ${esc(L.name)}${!un?'. Закрыт':''}"${!un?' aria-disabled="true"':''}>
       <span class="pnode">${node}</span>
-      <span class="pcard"><span class="p-name">${esc(L.short||L.name)}</span>${un&&s.runs?U.starRow(s.stars,3):''}</span></button>`}).join('')}</div></section>`}).join('')}
+      <span class="pcard"><span class="p-name">${esc(L.short||L.name)}</span>${un&&s.runs?U.starRow(s.stars,3):''}</span></button>`}).join('')}</div>
+  </div>
   <p class="small muted">Оба раздела можно проходить в любом порядке. Тренажёр объясняет, что нужно сделать. Решаешь ты сам.</p>`;
-  U.nameUI($('#name'),()=>{const b=document.querySelector('.greet .g-txt');if(b)b.innerHTML=greetHTML()});
+  bindGreet();
+  app().querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{SEC=+b.dataset.sec;renderLevels()});
   let tipT=0;
   const hideTip=()=>{clearTimeout(tipT);app().querySelectorAll('.ptip').forEach(t=>t.remove())};
   app().querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const id=b.dataset.lv;
@@ -425,7 +446,7 @@ function renderMemo(){
 
 /* ---------- этапы урока: Узнай → Вместе → Сам ---------- */
 const STAGES=[['learn','Узнай'],['together','Вместе'],['self','Сам']];
-function stg(k){const cur=STAGES.findIndex(x=>x[0]===k);return`<div class="stg" aria-label="Этапы урока">${STAGES.map(([x,l],i)=>`<span class="${i<cur?'done':i===cur?'now':''}">${l}</span>`).join('')}</div>`}
+function stg(k){const cur=STAGES.findIndex(x=>x[0]===k);return`<div class="stg" aria-label="Этапы урока">${STAGES.map(([x,l],i)=>`<span class="${i<cur?'done':i===cur?'now':''}"${i===cur?' aria-current="step"':''}>${i<cur?VI.ok:''}${l}</span>`).join('')}</div>`}
 function startLevel(id){
   stopAll();CUR=null;
   startLearn(id);
@@ -578,7 +599,7 @@ function renderLearn(){
   inLesson(true);const id=LN.id,sc=LN.list[LN.i],N=LN.list.length;
   LN.st={};LN.done=false;
   const again=S.learned[id]||lvState(id).runs>0;
-  app().innerHTML=`${lessonTop(LN.i,N,lvLabel(id)+' · '+esc(D.levels[id].name))}
+  app().innerHTML=`${lessonTop(LN.i,N)}
   ${stg('learn')}
   <div class="buddy">${U.ruru({size:'sm',id:'rr'})}<div class="qhead"><h2 class="qtitle sm">${esc(sc.say)}</h2>${speakBtn()}</div></div>
   <div class="card board" id="board"></div>
@@ -813,7 +834,7 @@ const curQ=()=>CUR.item.steps[CUR.sub];
 function taskTitle(){return inFinal()?CUR.item.title:curQ().q}
 function renderLesson(){
   inLesson(true);const id=CUR.id,N=CUR.list.length,tg=CUR.stage==='together';
-  app().innerHTML=`${lessonTop(CUR.i,N,lvLabel(id)+' · '+esc(D.levels[id].name))}
+  app().innerHTML=`${lessonTop(CUR.i,N)}
   ${stg(CUR.stage)}
   <div class="buddy">${U.ruru({size:'sm',id:'rr'})}<button type="button" class="helpbtn" id="help"><span class="q"><span>?</span></span><span>Что нужно сделать?</span></button></div>
   <div class="qhead"><h2 class="qtitle">${taskTitle()}</h2>
@@ -827,7 +848,7 @@ function renderLesson(){
   if(CUR.stage==='self'&&CUR.i===0&&!lvState(id).runs)nudge(false);else armNudge();
 }
 function armNudge(){clearTimeout(NUDGE);NUDGE=setTimeout(()=>nudge(true),15000)}
-function nudge(withText){const b=$('#help');if(!b||!CUR||CUR.checked||CUR.helped)return;b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');if(withText)say('Не понятно, что делать? Нажми «Что нужно сделать?» вверху.')}
+function nudge(withText){const b=$('#help');if(!b||!CUR||CUR.checked||CUR.helped)return;if(withText){say('Не понятно, что делать? Нажми «Что нужно сделать?» вверху.');return}b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');setTimeout(()=>b.classList.remove('nudge'),2600)}
 
 function fieldsHTML(units,vals,act,locked){
   return`<div class="tfields">${units.map((u,k)=>`<button type="button" class="tf ${k===act&&!locked?'act':''}" data-f="${k}" aria-label="Окошко ${esc(u)}"><span class="v">${esc(vals[k])||'&nbsp;'}</span></button><span class="u">${esc(u)}</span>`).join('')}</div>`;
@@ -1031,11 +1052,11 @@ function check(){
   const last=CUR.i>=CUR.list.length-1,cb=$('#checkbar');cb.className='checkbar '+(r.ok?'ok':'bad');
   const reveal=tg&&!r.ok&&CUR.tries>=1;if(tg&&!r.ok)CUR.tries++;
   const again=tg&&!r.ok&&!reveal;
-  look(null);mood(r.ok?'happy':'oops');
+  look(null);mood(r.ok?'happy':'oops');{const hb=$('#help');if(hb)hb.classList.remove('nudge')}
   $('#checkin').innerHTML=`${verdict(r.ok,r.ok?(!tg&&CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):again?'Почти. Давай разберём':'Посмотри, как правильно')}
    ${r.ok&&r.note?`<p class="why">${esc(r.note)}</p>`:''}
    ${!tg&&r.ok&&CUR.helped?'<p class="why">Задание с подсказкой не идёт в зачёт. Следующее попробуй сам, и оно засчитается.</p>':''}
-   ${r.ok?'':`<div class="answer">${again?(r.ans||''):(r.ans||'')}${again?'':`<p class="anst"><span>Правильно:</span>${esc(r.ansText)}</p>`}${r.anim?'<p class="cnttxt" id="cnt"></p>':''}</div><p class="why">${esc(r.why||'Посмотри на часы: вот правильный ответ.')}</p>`}
+   ${r.ok?'':`<div class="answer">${again?(r.ans||''):(r.ans||'')}${again?'':`<p class="anst"><span>Правильно:</span>${esc(r.ansText)}</p>`}${r.anim?'<p class="cnttxt" id="cnt"></p>':''}</div><p class="why">${esc(again||!r.ansText?(r.why||'Посмотри на часы: вот правильный ответ.'):(r.why||'').replace(/\s*Посмотри на часы: вот правильный ответ\.?$/,''))}</p>`}
    <button type="button" class="btn wide" id="next">${again?'Попробовать ещё раз':last?(tg?'К заданиям «Сам»':'Закончить'):'Дальше'}</button>`;
   if(r.anim)animCount(r.anim.count);
   $('#next').onclick=()=>{
@@ -1053,21 +1074,23 @@ function finish(){
   const L=secOf(id).levels,nxt=L[L.indexOf(id)+1]||null;
   const opened=!wasDone&&s.done&&nxt;
   const wrong=[...new Set(CUR.wrong)],hinted=[...new Set(CUR.hinted)];
-  app().innerHTML=`<div class="card finish">${U.ruru({size:'lg',mood:'happy',id:'rr',rays:'around'})}
+  const nx=s.done&&nxt?D.levels[nxt]:null;
+  app().innerHTML=`<div class="finish">${U.ruru({size:'lg',mood:'happy',id:'rr',rays:'around'})}
    <h1>${pct>=70?'Уровень пройден!':'Хорошая тренировка!'}</h1>
    ${U.starRow(stars,3)}
-   <div class="tiles"><div class="tile" style="--tc:var(--ok)"><span class="h">Верно</span><span class="b">${CUR.ok}/${N}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${stars}</span></div><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${U.streak(TOPIC.id)}</span></div></div>
-   ${opened?`<p><b>Открыт уровень ${lvLabel(nxt)}: «${esc(D.levels[nxt].name)}»</b></p>`:''}
+   <div class="tiles"><div class="tile">${VI.fok}<span class="b">${CUR.ok}/${N}</span><span class="h">верно</span></div><div class="tile">${VI.fstar}<span class="b">${stars}</span><span class="h">${U.plural(stars,'звезда','звезды','звёзд')}</span></div><div class="tile">${VI.ffire}<span class="b">${U.streak(TOPIC.id)}</span><span class="h">${U.plural(U.streak(TOPIC.id),'день','дня','дней')} подряд</span></div></div>
+   ${opened?`<p class="f-open"><b>Открыт уровень ${lvLabel(nxt)}: «${esc(D.levels[nxt].short||D.levels[nxt].name)}»</b></p>`:''}
    ${pct<70?`<p class="muted">Чтобы открыть следующий уровень, нужно ${NEED} верных ответов из ${NSELF}. Попробуй ещё раз, у тебя получится.</p>`:''}
    ${hinted.length?`<p class="small muted">С подсказкой (не в зачёт): ${hinted.map(esc).join('; ')}</p>`:''}
    ${wrong.length?`<p class="small muted">Повтори: ${wrong.map(esc).join('; ')}</p>`:''}
-   <div style="display:flex;flex-direction:column;gap:12px;width:100%">
-    ${s.done&&nxt?`<button type="button" class="btn wide" id="f-next">Уровень ${lvLabel(nxt)}</button>`:''}
-    <button type="button" class="btn wide ${s.done&&nxt?'ghost':''}" id="f-again">Ещё раз</button>
-    <button type="button" class="btn wide ghost" id="f-home">К уровням</button></div></div>`;
+   <div class="f-acts">
+    ${nx?`<button type="button" class="btn wide" id="f-next">Дальше: ${esc(nx.short||nx.name)}${VI.arr}</button>`:!s.done?`<button type="button" class="btn wide" id="f-again">Ещё раз</button>`:`<button type="button" class="btn wide" id="f-home">К уровням</button>`}
+    ${s.done?(nx?`<button type="button" class="btn wide ghost" id="f-home">К уровням</button>`:''):`<button type="button" class="btn wide ghost" id="f-home">К уровням</button>`}
+    ${s.done?`<button type="button" class="linkbtn f-again" id="f-again">Ещё раз</button>`:''}</div></div>`;
   requestAnimationFrame(()=>mood('happy'));
-  const nx=$('#f-next');if(nx)nx.onclick=()=>startLevel(nxt);
-  $('#f-again').onclick=()=>startLevel(id);$('#f-home').onclick=()=>go('levels');
+  const fn=$('#f-next');if(fn)fn.onclick=()=>startLevel(nxt);
+  const fa=$('#f-again');if(fa)fa.onclick=()=>startLevel(id);
+  const fh=$('#f-home');if(fh)fh.onclick=()=>go('levels');
   window.scrollTo(0,0);
 }
 

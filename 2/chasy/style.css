@@ -235,17 +235,21 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .sechead h2{color:var(--ink)}
 .ds .pnode .nlbl{font-family:var(--f-display);font-weight:900;font-size:.95rem}
 
-/* шапка урока */
-.ds .ltop{grid-template-columns:48px 1fr auto;gap:10px}
-.ds .lbar{display:flex;flex-direction:column;gap:6px;min-width:0}
-/* шапка урока: уровень и полное название (до двух строк) */
-.ds .lsubj{font-weight:600;font-size:.86rem;line-height:1.2;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ds .lsubj::before{content:"";display:inline-block;width:9px;height:9px;margin:0 7px 1px 1px;border-radius:2px;transform:rotate(45deg);background:var(--subj)}
-.ds .cnt{color:var(--ink-2);font-weight:900}
-.ds .stg{gap:6px}
-.ds .stg span{background:var(--surface-2);color:var(--muted);font-weight:800;padding:6px;border-radius:12px}
-.ds .stg span.now{background:var(--ink);color:#fff}
-.ds .stg span.done{background:var(--ok-50);color:var(--ok)}
+/* шапка урока (как в эталоне): «закрыть» слева, по центру «Математика», под ней полоса и «5 из 7». Одна строка, без чёрного */
+.ds .ltop{grid-template-columns:48px 1fr 48px;grid-template-rows:auto auto;column-gap:10px;row-gap:4px}
+.ds .ltop .cbtn{grid-row:1/3;align-self:start;width:48px;height:48px;border-radius:50%;background:var(--surface);box-shadow:var(--sh-1);color:var(--ink)}
+.ds .ltop .cbtn svg{width:22px;height:22px}
+.ds .lsubj{grid-column:2;text-align:center;font-family:var(--f-display);font-weight:800;font-size:1.05rem;line-height:1.25;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds .lprog{grid-column:2/4;display:flex;align-items:center;gap:10px;min-width:0}
+.ds .lprog .pbar{flex:1;height:10px}
+.ds .cnt{color:var(--muted);font-weight:700;font-size:.95rem;min-width:0;white-space:nowrap}
+/* этапы — маленькие чипы под шапкой: текущий белый с синим текстом и тонкой синей рамкой */
+.ds .stg{gap:6px;justify-content:center}
+.ds .stg span{flex:0 1 auto;display:inline-flex;align-items:center;gap:4px;background:none;color:var(--muted);font-weight:700;font-size:.85rem;padding:5px 12px;border-radius:999px;border:1.5px solid transparent}
+.ds .stg span svg{width:14px;height:14px}
+.ds .stg span.now{background:var(--surface);color:var(--math-lo);border-color:var(--sel)}
+.ds .stg span.done{background:none;color:var(--ink-2)}
+.ds .stg span.done svg{color:var(--ok)}
 .ds .buddy{display:flex;align-items:center;gap:12px}
 .ds .buddy .ruru{margin:-6px 0 -8px}
 .ds .buddy .qhead{flex:1;min-width:0}
@@ -257,6 +261,10 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .speakbtn{border:0;box-shadow:var(--sh-1);background:var(--surface);min-height:44px;font-weight:800}
 .ds .speakbtn span{color:var(--ink-2)}
 .ds .board{padding:18px 14px;gap:14px}
+/* в заданиях — без белой карточки: циферблат прямо на фоне */
+.ds .inlesson .board{background:none;box-shadow:none;padding:4px 0 0}
+.ds .inlesson .board.cheer{box-shadow:none}
+.ds .inlesson .msg:not(.why){font-size:.9rem;font-weight:600;color:var(--muted)}
 .ds .board.cheer{box-shadow:0 0 0 3px var(--ok-line),var(--sh-1)}
 .ds .msg{color:var(--muted);font-weight:700}
 .ds .msg.why{color:var(--ink)}
@@ -269,8 +277,8 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 
 /* окошки «__ ч __ мин» и панель цифр */
 /* окошки — как карточки ответа: объём, активное — синяя рамка и голубая заливка */
-.ds .tf{border:2px solid transparent;border-radius:20px;background:linear-gradient(180deg,#FFFFFF 40%,#F8F3EF);font-family:var(--f-display);font-weight:800;box-shadow:inset 0 1px 0 #fff,var(--sh-1)}
-.ds .tf.act{border-color:var(--sel);background:var(--sel-50);box-shadow:0 8px 20px -10px rgba(28,120,219,.45)}
+.ds .tf{border:2px solid var(--line-2);border-radius:20px;background:var(--surface-2);font-family:var(--f-display);font-weight:800;box-shadow:none}
+.ds .tf.act{border-color:var(--sel);background:var(--sel-50);box-shadow:0 0 0 4px rgba(46,147,238,.14)}
 .ds .tfields .u{font-family:var(--f-display);font-weight:800}
 /* кнопки цифр — объёмные клавиши: светлый верх, тонкая полка и мягкая тень */
 .ds .keys{gap:8px}
@@ -306,12 +314,26 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .sheet .mascotline .ruru{margin:-4px 0 -8px}
 .ds .lbl{letter-spacing:.04em}
 
-/* итог */
-.ds .finish{gap:14px;padding:28px 16px 18px;overflow:hidden;background:radial-gradient(90% 55% at 50% 0%,var(--brand-50),var(--surface) 70%)}
+/* итог (как в эталоне): без карточки, на фоне; плитки с иконками; главная «Дальше», вторичная «К уровням», «Ещё раз» — ссылкой */
+.ds .finish{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:8px 0 4px;background:radial-gradient(70% 40% at 50% 14%,rgba(255,213,103,.28),transparent 70%)}
 .ds .finish .ruru{--w:176px;margin-bottom:-8px}
 .ds .finish h1{font-size:2rem;letter-spacing:-.035em}
 .ds .finish .tiles{margin-top:2px}
-.ds .finish .tile{background:var(--bg);box-shadow:none}
+.ds .finish .tile{border:0;border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1);padding:14px 4px 12px;gap:2px;align-items:center}
+.ds .finish .tile svg{width:28px;height:28px;margin-bottom:4px}
+.ds .finish .tile .b{padding:0;font-family:var(--f-display);font-weight:800;font-size:1.35rem;color:var(--ink)}
+.ds .finish .tile .h{background:none;padding:0;color:var(--muted);font-size:.85rem;font-weight:600;letter-spacing:0;text-transform:none}
+.ds .finish .f-open{color:var(--ink)}
+.ds .f-acts{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:4px}
+.ds .f-acts .btn{display:flex;align-items:center;justify-content:center}
+.ds .f-acts .btn svg{width:22px;height:22px;margin-left:8px;flex:none}
+.ds .f-acts .linkbtn{align-self:center}
+/* приветствие: ✎ рядом с именем, «Как тебя зовут?» — ссылкой */
+.ds .g-edit{display:inline-grid;place-items:center;vertical-align:middle;width:48px;height:48px;margin:-8px -8px -8px 0;border:0;background:none;color:var(--muted-2);border-radius:50%}
+.ds .g-edit svg{width:22px;height:22px}
+.ds .g-ask{display:inline-block;margin-top:2px;padding:12px 0;min-height:48px;border:0;background:none;color:var(--math-lo);font-weight:700;font-size:1.05rem;text-decoration:underline;text-underline-offset:3px}
+.ds .g-ask+.g-p{margin-top:0}
+.ds .namecard{display:flex;flex-direction:column;gap:8px}
 
 /* памятка, учитель */
 .ds .memo b{color:var(--ink)}
@@ -324,7 +346,11 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .buddy .ruru{margin:-8px 0 -12px}
 .ds body.inlesson{padding-bottom:calc(300px + env(safe-area-inset-bottom,0px))}
 @media (max-height:880px){.ds .inlesson svg.dial{max-width:168px}.ds .inlesson svg.dial.drag{max-width:240px}}
-@media (max-height:760px){.ds .inlesson svg.dial{max-width:140px}.ds .inlesson .wrap{gap:10px}.ds .qtitle{font-size:1.4rem}.ds .board{padding:14px 12px;gap:10px}}
+@media (max-height:760px){.ds .inlesson svg.dial{max-width:124px}.ds .inlesson .wrap{gap:10px}.ds .qtitle{font-size:1.4rem}.ds .board{padding:14px 12px;gap:10px}}
 /* задания с вариантами (без панели цифр): места больше — циферблат крупнее, ближе к эталону */
 .ds .inlesson .board:has(> .opts) > .dialwrap svg.dial{max-width:236px}
 @media (max-height:760px){.ds .inlesson .board:has(> .opts) > .dialwrap svg.dial{max-width:196px}}
+
+/* ошибка: Руру (oops) слева от заголовка панели вместо лампочки */
+.ds .verdict.is-oops .ruru{--w:84px;flex:none;margin:-14px -4px -26px -6px}
+.ds .checkbar .why{font-size:1rem;line-height:1.35}
