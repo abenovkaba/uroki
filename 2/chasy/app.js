@@ -16,7 +16,7 @@ const VI={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
   play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
   calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7.5 8.5h3M9 7v3M13.5 8.5h3M7.5 15.5l3-3M10.5 15.5l-3-3M13.5 14h3M13.5 16.5h3"/></svg>'};
 const verdict=(ok,text)=>`<div class="verdict"><span class="vbadge">${ok?VI.ok:VI.oops}</span><span class="v">${text}</span></div>`;
-const lessonTop=(i,N,tag)=>`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="lbar"><span class="lsubj">Математика · Часы · ${tag}</span><div class="pbar"><i style="width:${i/N*100}%"></i></div></div><span class="cnt">${i+1}/${N}</span></div>`;
+const lessonTop=(i,N,tag)=>`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="lbar"><span class="lsubj">${tag}</span><div class="pbar"><i style="width:${i/N*100}%"></i></div></div><span class="cnt">${i+1}/${N}</span></div>`;
 let D=null,S=null,tab='levels',CUR=null,LN=null;
 const NSELF=7,NEED=5; // «Сам»: 7 заданий, уровень пройден от 5 верных (≥70%)
 
@@ -55,24 +55,31 @@ const reduceMotion=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)'
 const ang=(h,m)=>({hr:((h%12)*60+m)/720*360,mn:m*6});
 function pol(r,deg){const a=(deg-90)*Math.PI/180;return[(100+r*Math.cos(a)).toFixed(2),(100+r*Math.sin(a)).toFixed(2)]}
 function handPaths(h,m){const A=ang(h,m);return{hour:`rotate(${A.hr} 100 100)`,minute:`rotate(${A.mn} 100 100)`}}
-function arcD(a0,a1){const[x0,y0]=pol(90,a0*6),[x1,y1]=pol(90,Math.min(a1,59.99)*6);return`M${x0} ${y0} A90 90 0 ${(a1-a0)>30?1:0} 1 ${x1} ${y1}`}
+function arcD(a0,a1){const[x0,y0]=pol(85,a0*6),[x1,y1]=pol(85,Math.min(a1,59.99)*6);return`M${x0} ${y0} A85 85 0 ${(a1-a0)>30?1:0} 1 ${x1} ${y1}`}
+let DIALN=0;
+// радиус цифр (и точек нажатия на цифры, подсветки цифр) — один на все места
+const NR=61;
 function dial(o){
-  o=o||{};const h=o.h==null?12:o.h,m=o.m||0,T=handPaths(h,m);
-  let g=`<circle cx="100" cy="100" r="97" fill="var(--card)" stroke="var(--ink)" stroke-width="4"/>`;
-  if(o.arc&&o.arc[1]>o.arc[0])g+=`<path class="arc" d="${arcD(o.arc[0],o.arc[1])}" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" opacity=".75"/>`;
-  for(let i=0;i<60;i++){const big=i%5===0,[x0,y0]=pol(big?81:86,i*6),[x1,y1]=pol(93,i*6);g+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="${big?3.2:1.4}" stroke-linecap="round"/>`}
-  (o.marks||[]).forEach(k=>{const[x,y]=pol(66,k*30);g+=`<circle cx="${x}" cy="${y}" r="13" fill="var(--gold)" opacity=".6"/>`});
-  for(let k=1;k<=12;k++){const[x,y]=pol(66,k*30);g+=`<text x="${x}" y="${(+y+8).toFixed(2)}" text-anchor="middle" class="num">${k}</text>`}
-  if(o.nums)for(let k=1;k<=12;k++){const[x,y]=pol(66,k*30);g+=`<circle class="numhit" data-num="${k}" cx="${x}" cy="${y}" r="15"/>`}
+  o=o||{};const h=o.h==null?12:o.h,m=o.m||0,T=handPaths(h,m),u='d'+(++DIALN);
+  // обод с объёмом (как в эталоне): голубой градиент + светлый кант, лицо — белое с лёгкой тенью к краю
+  let g=`<defs><linearGradient id="${u}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9AD6FF"/><stop offset=".45" stop-color="#56B3F7"/><stop offset="1" stop-color="#2D8FE8"/></linearGradient>`+
+    `<radialGradient id="${u}f" cx=".5" cy=".42" r=".6"><stop offset=".75" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1EDEA"/></radialGradient></defs>`+
+    `<circle class="rim" cx="100" cy="100" r="98" fill="url(#${u}r)"/><circle cx="100" cy="100" r="96.5" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>`+
+    `<circle class="face" cx="100" cy="100" r="88" fill="url(#${u}f)"/><circle cx="100" cy="100" r="88" fill="none" stroke="rgba(20,60,110,.18)" stroke-width="1.5"/>`;
+  if(o.arc&&o.arc[1]>o.arc[0])g+=`<path class="arc" d="${arcD(o.arc[0],o.arc[1])}" fill="none" stroke="var(--gold)" stroke-width="8" stroke-linecap="round" opacity=".8"/>`;
+  for(let i=0;i<60;i++){const big=i%5===0,[x0,y0]=pol(big?75:79,i*6),[x1,y1]=pol(83,i*6);g+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="${big?3:1.4}" stroke-linecap="round"/>`}
+  (o.marks||[]).forEach(k=>{const[x,y]=pol(NR,k*30);g+=`<circle cx="${x}" cy="${y}" r="13" fill="var(--gold)" opacity=".6"/>`});
+  for(let k=1;k<=12;k++){const[x,y]=pol(NR,k*30);g+=`<text x="${x}" y="${(+y+7.5).toFixed(2)}" text-anchor="middle" class="num">${k}</text>`}
+  if(o.nums)for(let k=1;k<=12;k++){const[x,y]=pol(NR,k*30);g+=`<circle class="numhit" data-num="${k}" cx="${x}" cy="${y}" r="15"/>`}
   // внутренний круг 13–24, как на часах в учебнике (стр. 104): показываем только с уровня А4
-  if(o.ring){g+=`<circle cx="100" cy="100" r="53" fill="var(--mabg)" opacity=".9"/>`;
+  if(o.ring){g+=`<circle cx="100" cy="100" r="51" fill="var(--mabg)" opacity=".9"/>`;
     if(o.hi24){const[x,y]=pol(45,o.hi24*30);g+=`<circle class="hi24" cx="${x}" cy="${y}" r="10.5" fill="var(--gold)" opacity=".85"/>`}
     for(let k=1;k<=12;k++){const[x,y]=pol(45,k*30);g+=`<text x="${x}" y="${(+y+4.5).toFixed(2)}" text-anchor="middle" class="num24">${k+12}</text>`}
     if(o.hit24)for(let k=1;k<=12;k++){const[x,y]=pol(45,k*30);g+=`<circle class="numhit" data-n24="${k+12}" cx="${x}" cy="${y}" r="10"/>`}}
   const glow=(c,cl)=>`stroke="var(--gold)" stroke-width="${c}" opacity=".85" stroke-linecap="round" class="glow ${cl}"`;
   const hh=o.hl==='hour'||o.hl==='both',mh=o.hl==='minute'||o.hl==='both';
   g+=`<g class="hand-h" transform="${T.hour}">${hh?`<line x1="100" y1="108" x2="100" y2="68" ${glow(17,'pulse')}/>`:''}<line x1="100" y1="110" x2="100" y2="68" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/></g>`;
-  g+=`<g class="hand-m" transform="${T.minute}">${mh?`<line x1="100" y1="112" x2="100" y2="20" ${glow(13,'pulse')}/>`:''}<line x1="100" y1="114" x2="100" y2="20" stroke="var(--ma)" stroke-width="5" stroke-linecap="round"/>${o.drag?'<circle class="handle" cx="100" cy="14" r="8.5" fill="var(--ma)" fill-opacity=".3" stroke="var(--ma)" stroke-width="2"/>':''}</g>`;
+  g+=`<g class="hand-m" transform="${T.minute}">${mh?`<line x1="100" y1="112" x2="100" y2="20" ${glow(13,'pulse')}/>`:''}<line x1="100" y1="114" x2="100" y2="20" stroke="var(--ma)" stroke-width="5" stroke-linecap="round"/>${o.drag?'<circle class="handle" cx="100" cy="15" r="8.5" fill="var(--ma)" fill-opacity=".3" stroke="var(--ma)" stroke-width="2"/>':''}</g>`;
   if(o.drag&&!o.handle)g+=`<g class="hand-h-knob" transform="${T.hour}"><circle cx="100" cy="72" r="9" fill="var(--ink)" fill-opacity=".22"/></g>`;
   if(o.hit)g+=`<line class="hit" data-hand="hour" x1="100" y1="100" x2="100" y2="62" stroke-width="26" transform="${T.hour}"/><line class="hit" data-hand="minute" x1="100" y1="100" x2="100" y2="14" stroke-width="20" transform="${T.minute}"/>`;
   g+=`<circle cx="100" cy="100" r="7" fill="var(--ink)"/><circle cx="100" cy="100" r="2.5" fill="var(--card)"/>`;
@@ -371,10 +378,11 @@ let ADV=null;
 /* ---------- УРОВНИ ---------- */
 function greetText(){
   const st=U.streak(TOPIC.id),runs=Object.values(S.lv).reduce((a,x)=>a+(x.runs||0),0);
-  if(!runs)return U.hello()+' Сначала посмотрим и потрогаем часы. Потом решим вместе. Потом ты сам. Если задание непонятно, нажимай «Что нужно сделать?».';
-  if(st>1)return U.hello()+` Ты занимаешься ${st} ${U.plural(st,'день','дня','дней')} подряд. Продолжим?`;
-  return U.hello()+' Продолжим?';
+  if(!runs)return'Сначала посмотрим часы, потом решим вместе.';
+  if(st>1)return`Ты занимаешься ${st} ${U.plural(st,'день','дня','дней')} подряд. Продолжим?`;
+  return'Продолжим?';
 }
+const greetHTML=()=>`<h1 class="g-h">${U.hello()}</h1><p class="g-p">${greetText()}</p>`;
 const discFor=id=>{
   const L={a1:{h:3,m:0},a2:{h:10,m:10},a3:{h:4,m:39},a4:{h:7,m:20,ring:true},a5:{h:9,m:40}}[id];
   if(L)return dial(Object.assign({small:true},L));
@@ -385,20 +393,26 @@ function renderLevels(){
   app().innerHTML=`
   <div class="topbar"><a class="back" id="back" href="${esc(U.link('../'))}">${I.back}2 класс</a><div class="chips"><span class="chip fire ${on?'':'off'}" title="Дней подряд">${I.fire}${st}<small>${U.plural(st,'день','дня','дней')}</small></span><span class="chip gold" title="Звёзды">${I.star('var(--gold)')}${totalStars()}</span></div></div>
   <div id="name"></div>
-  <div class="greet">${U.ruru({size:'lg',mood:'happy',id:'rr'})}<div class="bubble">${greetText()}</div></div>
-  <header class="topic s-ma"><span class="t-sub">${VI.calc}Математика · 2 класс</span><h1>Часы и время</h1><span class="t-meta">Пройдено ${nDone} из ${all.length} ${U.plural(all.length,'уровня','уровней','уровней')}</span><span class="t-art">${dial({h:10,m:10})}</span></header>
+  <div class="greet"><div class="g-txt">${greetHTML()}</div>${U.ruru({size:'lg',mood:'happy',id:'rr'})}</div>
+  <header class="topic s-ma"><span class="t-sub">${VI.calc}Математика · 2 класс</span><h1>Часы и время</h1><span class="t-meta">Пройдено ${nDone} из ${all.length} ${U.plural(all.length,'уровня','уровней','уровней')}</span><span class="t-art"><img src="../../shared/brand/icons/icon-clock-512.webp" width="435" height="512" alt="" decoding="async"></span></header>
   ${D.sections.map(sec=>{const rec=sec.levels.find(id=>unlocked(id)&&!lvState(id).done);
     return`<section class="sec"><div class="sechead"><h2>${esc(sec.name)}</h2><span class="small muted">${sec.levels.length} ${U.plural(sec.levels.length,'уровень','уровня','уровней')}</span></div>
     <div class="path">${sec.levels.map(id=>{const L=D.levels[id],s=lvState(id),un=unlocked(id),p=prevOf(id);
       const cls=!un?'is-locked':id===rec?'is-current':s.done?'is-done':'is-open';
       const node=!un?I.lock:id===rec?VI.play:s.done?VI.ok:`<span class="nlbl">${lvLabel(id)}</span>`;
-      return`<button type="button" class="pstep ${cls}" data-lv="${id}"${!un?' aria-disabled="true"':''}>
+      // на пути — короткое название (L.short), полное — в шапке урока и в aria-label
+      return`<button type="button" class="pstep ${cls}" data-lv="${id}" aria-label="Уровень ${lvLabel(id)}: ${esc(L.name)}${!un?'. Закрыт':''}"${!un?' aria-disabled="true"':''}>
       <span class="pnode">${node}</span>
-      <span class="pcard"><span class="p-top"><span class="eyebrow">Уровень ${lvLabel(id)}</span>${un&&s.runs?U.starRow(s.stars,3):''}</span><b>${esc(L.name)}</b>
-      <span class="p-sub">${un?(s.runs?'Лучший результат: '+s.best+'%':'Узнай · Вместе · Сам · 8–10 минут'):'Откроется, когда пройдёшь '+lvLabel(p)}</span></span></button>`}).join('')}</div></section>`}).join('')}
+      <span class="pcard"><span class="p-name">${esc(L.short||L.name)}</span>${un&&s.runs?U.starRow(s.stars,3):''}</span></button>`}).join('')}</div></section>`}).join('')}
   <p class="small muted">Оба раздела можно проходить в любом порядке. Тренажёр объясняет, что нужно сделать. Решаешь ты сам.</p>`;
-  U.nameUI($('#name'),()=>{const b=document.querySelector('.greet .bubble');if(b)b.innerHTML=greetText()});
-  app().querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const id=b.dataset.lv;if(!unlocked(id)){U.toast(`Сначала пройди уровень ${lvLabel(prevOf(id))}: нужно ${NEED} верных ответов из ${NSELF}.`,2800);return}startLevel(id)});
+  U.nameUI($('#name'),()=>{const b=document.querySelector('.greet .g-txt');if(b)b.innerHTML=greetHTML()});
+  let tipT=0;
+  const hideTip=()=>{clearTimeout(tipT);app().querySelectorAll('.ptip').forEach(t=>t.remove())};
+  app().querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const id=b.dataset.lv;
+    if(!unlocked(id)){const had=b.querySelector('.ptip');hideTip();if(had)return;
+      const p=prevOf(id);b.insertAdjacentHTML('beforeend',`<span class="ptip" role="status">Откроется после «${esc(D.levels[p].short||D.levels[p].name)}»: нужно ${NEED} верных из ${NSELF}.</span>`);
+      tipT=setTimeout(hideTip,3500);return}
+    hideTip();startLevel(id)});
 }
 
 /* ---------- ПАМЯТКА ---------- */
@@ -515,7 +529,7 @@ function startHint(sc){
       const k=svg.querySelector('.hand-h-knob circle');if(k)add(k);
       finger(circ(A.hr,dh,36,Math.max(4,Math.round(Math.abs(dh)/15)+1)),'drag',2600)}
   }else if(sc.act==='count'){
-    const k=(st.n||0)+1,p=pol(66,k*30);ringAt(svg,+p[0],+p[1],15);finger([ptIn(svg,+p[0],+p[1])],'tap',1800);
+    const k=(st.n||0)+1,p=pol(NR,k*30);ringAt(svg,+p[0],+p[1],15);finger([ptIn(svg,+p[0],+p[1])],'tap',1800);
   }else if(sc.act==='ring'){
     const p=pol(45,(sc.tap-12)*30);ringAt(svg,+p[0],+p[1],12);finger([ptIn(svg,+p[0],+p[1])],'tap',1800);
   }else if(sc.act==='plus'||sc.act==='times'){
@@ -564,7 +578,7 @@ function renderLearn(){
   inLesson(true);const id=LN.id,sc=LN.list[LN.i],N=LN.list.length;
   LN.st={};LN.done=false;
   const again=S.learned[id]||lvState(id).runs>0;
-  app().innerHTML=`${lessonTop(LN.i,N,lvLabel(id))}
+  app().innerHTML=`${lessonTop(LN.i,N,lvLabel(id)+' · '+esc(D.levels[id].name))}
   ${stg('learn')}
   <div class="buddy">${U.ruru({size:'sm',id:'rr'})}<div class="qhead"><h2 class="qtitle sm">${esc(sc.say)}</h2>${speakBtn()}</div></div>
   <div class="card board" id="board"></div>
@@ -799,7 +813,7 @@ const curQ=()=>CUR.item.steps[CUR.sub];
 function taskTitle(){return inFinal()?CUR.item.title:curQ().q}
 function renderLesson(){
   inLesson(true);const id=CUR.id,N=CUR.list.length,tg=CUR.stage==='together';
-  app().innerHTML=`${lessonTop(CUR.i,N,lvLabel(id))}
+  app().innerHTML=`${lessonTop(CUR.i,N,lvLabel(id)+' · '+esc(D.levels[id].name))}
   ${stg(CUR.stage)}
   <div class="buddy">${U.ruru({size:'sm',id:'rr'})}<button type="button" class="helpbtn" id="help"><span class="q"><span>?</span></span><span>Что нужно сделать?</span></button></div>
   <div class="qhead"><h2 class="qtitle">${taskTitle()}</h2>
@@ -1021,7 +1035,7 @@ function check(){
   $('#checkin').innerHTML=`${verdict(r.ok,r.ok?(!tg&&CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):again?'Почти. Давай разберём':'Посмотри, как правильно')}
    ${r.ok&&r.note?`<p class="why">${esc(r.note)}</p>`:''}
    ${!tg&&r.ok&&CUR.helped?'<p class="why">Задание с подсказкой не идёт в зачёт. Следующее попробуй сам, и оно засчитается.</p>':''}
-   ${r.ok?'':`<div class="answer">${again?(r.ans||''):(r.ans||'')}${again?'':`<p class="anst">${esc(r.ansText)}</p>`}${r.anim?'<p class="cnttxt" id="cnt"></p>':''}</div><p class="why">${esc(r.why||'Посмотри на часы: вот правильный ответ.')}</p>`}
+   ${r.ok?'':`<div class="answer">${again?(r.ans||''):(r.ans||'')}${again?'':`<p class="anst"><span>Правильно:</span>${esc(r.ansText)}</p>`}${r.anim?'<p class="cnttxt" id="cnt"></p>':''}</div><p class="why">${esc(r.why||'Посмотри на часы: вот правильный ответ.')}</p>`}
    <button type="button" class="btn wide" id="next">${again?'Попробовать ещё раз':last?(tg?'К заданиям «Сам»':'Закончить'):'Дальше'}</button>`;
   if(r.anim)animCount(r.anim.count);
   $('#next').onclick=()=>{
@@ -1039,7 +1053,7 @@ function finish(){
   const L=secOf(id).levels,nxt=L[L.indexOf(id)+1]||null;
   const opened=!wasDone&&s.done&&nxt;
   const wrong=[...new Set(CUR.wrong)],hinted=[...new Set(CUR.hinted)];
-  app().innerHTML=`<div class="card finish">${U.ruru({size:'lg',mood:'happy',id:'rr'})}
+  app().innerHTML=`<div class="card finish">${U.ruru({size:'lg',mood:'happy',id:'rr',rays:'around'})}
    <h1>${pct>=70?'Уровень пройден!':'Хорошая тренировка!'}</h1>
    ${U.starRow(stars,3)}
    <div class="tiles"><div class="tile" style="--tc:var(--ok)"><span class="h">Верно</span><span class="b">${CUR.ok}/${N}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${stars}</span></div><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${U.streak(TOPIC.id)}</span></div></div>

@@ -224,21 +224,23 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .wrap{gap:20px;padding-top:12px}
 .ds .topbar{flex-wrap:nowrap}
 .ds #name:empty{display:none}
-.ds .greet{display:flex;align-items:center;gap:10px}
-.ds .greet .ruru{--w:120px;margin:-4px -6px -10px -4px}
-@media (max-width:374px){.ds .greet .ruru{--w:100px}}
-.ds .greet .bubble{flex:1;font-size:1rem;line-height:1.4}
-.ds .greet .bubble::before{left:-7px;bottom:auto;top:calc(50% - 6px)}
+/* приветствие как в эталоне: крупный заголовок слева, крупный Руру справа */
+.ds .greet{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ds .greet .g-txt{flex:1;min-width:0;padding-left:4px}
+.ds .g-h{font-size:2rem;line-height:1.08;letter-spacing:-.03em;overflow-wrap:anywhere}
+.ds .g-p{margin:8px 0 0;font-size:1.05rem;font-weight:500;line-height:1.35;color:var(--ink-2)}
+.ds .greet .ruru{--w:160px;margin:-4px -10px -18px 0}
+@media (max-width:374px){.ds .greet .ruru{--w:136px}.ds .g-h{font-size:1.75rem}}
 .ds .sec{gap:14px}
 .ds .sechead h2{color:var(--ink)}
 .ds .pnode .nlbl{font-family:var(--f-display);font-weight:900;font-size:.95rem}
-.ds .pstep.is-current .pnode svg{margin-left:2px}
 
 /* шапка урока */
 .ds .ltop{grid-template-columns:48px 1fr auto;gap:10px}
 .ds .lbar{display:flex;flex-direction:column;gap:6px;min-width:0}
-.ds .lsubj{font-weight:800;font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:6px}
-.ds .lsubj::before{content:"";width:10px;height:10px;border-radius:3px;transform:rotate(45deg);background:var(--subj)}
+/* шапка урока: уровень и полное название (до двух строк) */
+.ds .lsubj{font-weight:600;font-size:.86rem;line-height:1.2;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ds .lsubj::before{content:"";display:inline-block;width:9px;height:9px;margin:0 7px 1px 1px;border-radius:2px;transform:rotate(45deg);background:var(--subj)}
 .ds .cnt{color:var(--ink-2);font-weight:900}
 .ds .stg{gap:6px}
 .ds .stg span{background:var(--surface-2);color:var(--muted);font-weight:800;padding:6px;border-radius:12px}
@@ -260,32 +262,39 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .msg.why{color:var(--ink)}
 
 /* циферблат: мягкий объём, цвета разметки */
-.ds svg.dial{filter:drop-shadow(0 6px 10px rgba(23,33,63,.12))}
-.ds .topic svg.dial{filter:none}
-.ds svg.dial text.num{font-family:var(--f-display);font-weight:900;font-size:22px}
-.ds svg.dial text.num24{font-family:var(--f-display);font-weight:900}
+.ds svg.dial{filter:drop-shadow(0 12px 16px rgba(28,100,180,.2))}
+.ds .answer svg.dial,.ds .fopt svg.dial{filter:drop-shadow(0 4px 6px rgba(28,100,180,.18))}
+.ds svg.dial text.num{font-family:var(--f-display);font-weight:700;font-size:19px;fill:#1B1F33}
+.ds svg.dial text.num24{font-family:var(--f-display);font-weight:700}
 
 /* окошки «__ ч __ мин» и панель цифр */
-.ds .tf{border:2px solid var(--line-2);border-radius:var(--r-sm);background:var(--surface);font-family:var(--f-display);font-weight:900;box-shadow:inset 0 2px 0 rgba(23,33,63,.04)}
-.ds .tf.act{border-color:var(--ink);box-shadow:0 0 0 4px var(--brand-50)}
-.ds .tfields .u{font-weight:900}
+/* окошки — как карточки ответа: объём, активное — синяя рамка и голубая заливка */
+.ds .tf{border:2px solid transparent;border-radius:20px;background:linear-gradient(180deg,#FFFFFF 40%,#F8F3EF);font-family:var(--f-display);font-weight:800;box-shadow:inset 0 1px 0 #fff,var(--sh-1)}
+.ds .tf.act{border-color:var(--sel);background:var(--sel-50);box-shadow:0 8px 20px -10px rgba(28,120,219,.45)}
+.ds .tfields .u{font-family:var(--f-display);font-weight:800}
+/* кнопки цифр — объёмные клавиши: светлый верх, тонкая полка и мягкая тень */
 .ds .keys{gap:8px}
-.ds .key{min-height:48px;border:0;border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-family:var(--f-display);font-weight:900;box-shadow:0 3px 0 var(--line-2),var(--sh-1)}
-.ds .key:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line-2)}
-.ds .key.fn{background:var(--surface-2)}
+.ds .key{min-height:50px;border:0;border-radius:18px;color:var(--ink);font-family:var(--f-display);font-weight:800;font-size:1.4rem;
+  background:linear-gradient(180deg,#FFFFFF,#F7F2EE);box-shadow:inset 0 1px 0 #fff,0 3px 0 -1px #E2D8D0,0 8px 16px -10px rgba(90,60,30,.35)}
+.ds .key:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 -1px #E2D8D0}
+.ds .key.fn{background:linear-gradient(180deg,#F6F0EB,#EEE6DF)}
 .ds .checkbar .in{gap:10px}
 
 /* найди часы, знаки сравнения: как вариант ответа */
-.ds .fopt,.ds .sgn{position:relative;border:2px solid var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:0 3px 0 var(--line)}
-.ds .fopt[aria-pressed="true"],.ds .sgn[aria-pressed="true"]{border-color:var(--ink);background:var(--brand-50);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
-.ds .fopt.ok,.ds .sgn.ok{border-color:var(--ok-line);background:var(--ok-50);color:var(--ok);box-shadow:0 3px 0 var(--ok-line)}
+.ds .fopt,.ds .sgn{position:relative;border:2px solid transparent;border-radius:24px;background:linear-gradient(180deg,#FFFFFF 40%,#F8F3EF);box-shadow:inset 0 1px 0 #fff,var(--sh-1)}
+.ds .fopt[aria-pressed="true"],.ds .sgn[aria-pressed="true"]{border-color:var(--sel);background:var(--sel-50);color:var(--ink);box-shadow:0 8px 20px -10px rgba(28,120,219,.45)}
+.ds .fopt.ok,.ds .sgn.ok{border-color:var(--ok-line);background:var(--ok-50);color:var(--ok);box-shadow:var(--sh-1)}
 .ds .fopt.bad,.ds .sgn.bad{border-color:var(--oops-line);border-style:dashed;background:var(--oops-50);color:var(--oops);box-shadow:none}
 .ds .cslot{border-color:var(--line-2)} .ds .cslot.on{border-color:var(--ink);color:var(--ink)}
 .ds .eqq{color:var(--ink);font-weight:900}
 .ds .cnttxt{color:var(--ink);font-weight:900}
 .ds .notes span{background:var(--ok-50);color:var(--ok)}
-.ds .answer{border-radius:var(--r-md);box-shadow:var(--sh-1)}
-.ds .anst{font-weight:900}
+/* правильный ответ в панели: часы слева, «Правильно: …» справа (как в эталоне) */
+.ds .answer{border-radius:24px;background:var(--surface-3);box-shadow:none;padding:10px 14px}
+.ds .answer:has(> svg.dial){flex-direction:row;justify-content:flex-start;gap:16px}
+.ds .answer:has(> svg.dial) svg.dial{width:96px;max-width:96px;flex:none;margin:0}
+.ds .anst{font-family:var(--f-display);font-weight:800;font-size:1.25rem;letter-spacing:-.02em;text-align:left}
+.ds .anst span{display:block;font-family:var(--f-body);font-weight:500;font-size:1rem;letter-spacing:0;color:var(--ink-2)}
 .ds .bar{border-color:var(--line);border-radius:var(--r-sm)}
 .ds .bar .fill{background:var(--brand-50)}
 .ds .bar.bad{border-color:var(--oops-line);border-style:dashed}
@@ -298,8 +307,9 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .lbl{letter-spacing:.04em}
 
 /* итог */
-.ds .finish{gap:14px;padding:20px 16px 18px;overflow:hidden;background:radial-gradient(90% 55% at 50% 0%,var(--brand-50),var(--surface) 70%)}
-.ds .finish h1{font-size:2rem}
+.ds .finish{gap:14px;padding:28px 16px 18px;overflow:hidden;background:radial-gradient(90% 55% at 50% 0%,var(--brand-50),var(--surface) 70%)}
+.ds .finish .ruru{--w:176px;margin-bottom:-8px}
+.ds .finish h1{font-size:2rem;letter-spacing:-.035em}
 .ds .finish .tiles{margin-top:2px}
 .ds .finish .tile{background:var(--bg);box-shadow:none}
 
@@ -308,13 +318,13 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds details.tblock{border:0;box-shadow:var(--sh-1);border-radius:var(--r-md)}
 .ds .note{background:var(--brand-50)}
 .ds .tlist{color:var(--ink-2)}
-@media (min-width:700px){.ds .topic .t-art{width:34%}}
 /* круг 1: компактнее шапка урока, чтобы окошки ответа не уходили под панель цифр */
 .ds .stg span{padding:4px 6px;font-size:.8rem;border-radius:10px}
 .ds .inlesson .wrap{gap:14px}
 .ds .buddy .ruru{margin:-8px 0 -12px}
 .ds body.inlesson{padding-bottom:calc(300px + env(safe-area-inset-bottom,0px))}
 @media (max-height:880px){.ds .inlesson svg.dial{max-width:168px}.ds .inlesson svg.dial.drag{max-width:240px}}
-.ds .topic h1,.ds .topic .t-meta{max-width:58%}
-.ds .topic .t-art{width:38%;max-width:150px;right:-4px;bottom:-14px}
 @media (max-height:760px){.ds .inlesson svg.dial{max-width:140px}.ds .inlesson .wrap{gap:10px}.ds .qtitle{font-size:1.4rem}.ds .board{padding:14px 12px;gap:10px}}
+/* задания с вариантами (без панели цифр): места больше — циферблат крупнее, ближе к эталону */
+.ds .inlesson .board:has(> .opts) > .dialwrap svg.dial{max-width:236px}
+@media (max-height:760px){.ds .inlesson .board:has(> .opts) > .dialwrap svg.dial{max-width:196px}}

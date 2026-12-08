@@ -157,7 +157,7 @@ const SHARED=(()=>{try{return new URL('.',document.currentScript.src).href}catch
 const FACE={
   idle:'<g class="eye"><line x1="39" y1="31" x2="39" y2="55"/><line x1="96" y1="31" x2="96" y2="55"/></g>',
   happy:'<path d="M25 39 Q39 21 53 39"/><path d="M82 39 Q96 21 110 39"/><path d="M57 58 Q67.5 72 78 58"/>',
-  thinking:'<g class="eye"><line x1="47" y1="22" x2="47" y2="40"/><line x1="102" y1="22" x2="102" y2="40"/></g><path d="M57 66 L80 61"/><circle class="dot" cx="118" cy="18" r="5"/>',
+  thinking:'<g class="eye"><line x1="52" y1="20" x2="52" y2="33"/><line x1="104" y1="20" x2="104" y2="33"/></g><path d="M60 64 L75 64"/>',
   oops:'<path d="M29 28 L46 39 L29 50"/><path d="M106 28 L89 39 L106 50"/><path d="M50 66 Q55 59 60 66 T70 66 T80 66"/>',
   surprised:'<ellipse cx="39" cy="40" rx="7" ry="12"/><ellipse cx="96" cy="40" rx="7" ry="12"/><ellipse cx="67.5" cy="68" rx="6.5" ry="7.5"/>'
 };
@@ -178,11 +178,14 @@ function poseHTML(name,size,on){
     `<img src="${src(512)}" srcset="${src(512)} 512w, ${src(1024)} 1024w" sizes="${RSIZES[size]}" alt="" decoding="async">`+
     facesSVG(b?`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`:'')+`</span>`;
 }
+/* Лучи радости вокруг Руру (итог): штрихи по кругу в координатах корпуса 100×104 (центр 50, 52), как в эталоне */
+const RAYS=[[-162,60,71],[-128,60,70],[-52,60,70],[-18,62,73],[18,62,73],[162,62,73],[198,62,73],[52,62,71]];
+const raysSVG=()=>`<svg class="ruru__rays" viewBox="0 0 100 104.2" aria-hidden="true">${RAYS.map(([a,r0,r1])=>{const t=a*Math.PI/180,f=(r,c,s)=>(c+r*s).toFixed(1);return`<line x1="${f(r0,50,Math.cos(t))}" y1="${f(r0,52.1,Math.sin(t))}" x2="${f(r1,50,Math.cos(t))}" y2="${f(r1,52.1,Math.sin(t))}"/>`}).join('')}</svg>`;
 function ruru(o){
   o=o||{};const size=['sm','md','lg'].includes(o.size)?o.size:'sm',mood=MOODS.includes(o.mood)?o.mood:'idle';
   return`<div class="ruru ruru--${size}" data-mood="${mood}" data-pose="front" data-size="${size}"${o.id?` id="${o.id}"`:''} aria-hidden="true">`+
     `<span class="ruru__shadow"></span>`+
-    `<span class="ruru__float"><span class="ruru__pop"><span class="ruru__body">${poseHTML('front',size,true)}</span></span></span>`+
+    `<span class="ruru__float"><span class="ruru__pop"><span class="ruru__body">${poseHTML('front',size,true)}</span></span>${o.rays?raysSVG():''}</span>`+
     `<span class="ruru__crystal"><span class="ruru__glow"></span><img src="${SHARED}brand/ruru/ruru-crystal-512.webp" width="142" height="140" alt="" decoding="async"></span></div>`;
 }
 const ruruEl=el=>typeof el==='string'?document.querySelector(el):el;
@@ -208,24 +211,37 @@ function placeFace(el,layer){
   sv.style.cssText=`left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;transform:${quadMatrix(W,H,P.c.map(([x,y])=>[x*lw/100,y*lh/100]))}`;
 }
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+/* Смена позы «поворотом через сжатие»: лицо гаснет (60 мс) → корпус сжимается по ширине до 85 % (70 мс) →
+   в самой узкой точке картинка меняется мгновенно → корпус разжимается (90 мс), лицо появляется. Всего ~220 мс.
+   prefers-reduced-motion: поза не меняется (см. ruruLook), при прямом вызове — мгновенная смена. */
 function ruruPose(el,name){
   el=ruruEl(el);if(!el||!POSE[name])return;
-  if(reduced())name='front';
   if(el.dataset.pose===name)return;
   el.dataset.pose=name;
-  const body=el.querySelector('.ruru__body');
+  const body=el.querySelector('.ruru__body'),tok=el.__tok=(el.__tok||0)+1;
+  (el.__an||[]).forEach(a=>{try{a.cancel()}catch(e){}});el.__an=[];
   let L=body.querySelector(`.ruru__pose[data-p="${name}"]`);
   if(!L){body.insertAdjacentHTML('beforeend',poseHTML(name,el.dataset.size||'sm',false));L=body.lastElementChild}
   placeFace(el,L);
+  const swap=()=>{placeFace(el,L);body.querySelectorAll('.ruru__pose').forEach(x=>x.classList.toggle('is-on',x===L))};
   const img=L.querySelector('img');
-  const show=()=>{
-    if(el.dataset.pose!==name)return;
-    placeFace(el,L);
-    // новая поза проявляется поверх (180 мс), старая гаснет под ней — без «просвета» посередине
-    el.__z=(el.__z||1)+1;L.style.zIndex=el.__z;L.classList.add('is-on');
-    clearTimeout(el.__pt);el.__pt=setTimeout(()=>body.querySelectorAll('.ruru__pose.is-on').forEach(x=>{if(x!==L)x.classList.remove('is-on')}),200);
+  const run=()=>{
+    if(el.__tok!==tok)return;
+    if(reduced()||!body.animate){swap();return}
+    const an=(t,k,o)=>{const a=t.animate(k,o);el.__an.push(a);return a.finished};
+    const faces=()=>[...body.querySelectorAll('.ruru__pose.is-on .ruru__face')];
+    Promise.all(faces().map(f=>an(f,[{opacity:1},{opacity:0}],{duration:60,easing:'ease-in',fill:'forwards'})))
+    .then(()=>an(body,[{transform:'scaleX(1)'},{transform:'scaleX(.85)'}],{duration:70,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'}))
+    .then(()=>{
+      if(el.__tok!==tok)return;
+      swap();
+      const fs=faces();fs.forEach(f=>an(f,[{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:90,easing:'ease-out',fill:'forwards'}));
+      return an(body,[{transform:'scaleX(.85)'},{transform:'scaleX(1)'}],{duration:90,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});
+    })
+    .then(()=>{if(el.__tok!==tok)return;(el.__an||[]).forEach(a=>{try{a.cancel()}catch(e){}});el.__an=[]})
+    .catch(()=>{});
   };
-  (img.decode?img.decode():Promise.resolve()).then(show,show);
+  (img.decode?img.decode():Promise.resolve()).then(run,run);
 }
 function ruruLook(el,target){
   el=ruruEl(el);if(!el)return;target=ruruEl(target);
