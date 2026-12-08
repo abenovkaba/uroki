@@ -117,7 +117,13 @@ const I={
   path:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>',
   speaker:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
   lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
-  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  // иконки дизайн-системы (общие для всех страниц)
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7.5 8.5h3M9 7v3M13.5 8.5h3M7.5 15.5l3-3M10.5 15.5l-3-3M13.5 14h3M13.5 16.5h3"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C5.5 4.3 8.8 4.3 12 6.3c3.2-2 6.5-2 9-.8v13c-2.5-1.2-5.8-1.2-9 .8-3.2-2-6.5-2-9-.8z"/><path d="M12 6.3v13"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 9.5V19h11V9.5"/></svg>'
 };
 const starRow=(n,max)=>`<span class="stars" aria-label="${n} из ${max} звёзд">${Array.from({length:max},(_,i)=>I.star(i<n?'var(--gold)':'var(--line)')).join('')}</span>`;
 function statsBar(topicId){
@@ -259,7 +265,63 @@ function ruruLook(el,target){
   }catch(e){}
 }
 
+/* ======================================================================================
+   ОБОЛОЧКА ДИЗАЙН-СИСТЕМЫ (страницы с <html class="ds">): одна разметка шапки, приветствия, карточки темы,
+   шапки урока и вердикта на всех страницах. Тексты передаёт страница.
+   ====================================================================================== */
+// фишки «дней подряд» и «звёзды». topicId — серия по теме; stars — число звёзд (по умолчанию: тема или все темы)
+function chips(topicId,stars){
+  const st=streak(topicId),on=activeToday(topicId),s=stars!=null?stars:topicId?starsOf(topicId):totalStars();
+  return`<div class="chips"><span class="chip fire ${on?'':'off'}" title="Дней подряд">${I.fire}${st}<small>${plural(st,'день','дня','дней')}</small></span><span class="chip gold" title="Звёзды">${I.star('var(--gold)')}${s}</span></div>`;
+}
+// верхняя строка: слева «назад» или название, справа фишки
+const topbar=(left,right)=>`<div class="topbar">${left||'<span></span>'}${right||''}</div>`;
+const backLink=(href,text,id)=>`<a class="back"${id?` id="${id}"`:''} href="${esc(href)}">${I.back}${esc(text)}</a>`;
+/* Приветствие: крупный заголовок слева, крупный Руру справа. Без title — «Привет, Имя!» с ✎ (или «Привет!» и «Как тебя зовут?»).
+   Ввод имени открывается в #name сразу под приветствием. */
+const greetHead=()=>{const nm=getName();
+  return nm?`<h1 class="g-h">Привет, ${esc(nm)}!<button type="button" class="g-edit" id="g-edit" aria-label="Сменить имя">${I.pen}</button></h1>`
+    :`<h1 class="g-h">Привет!</h1><button type="button" class="g-ask" id="g-edit">Как тебя зовут?</button>`};
+const greetTxt=o=>(o.title?`<h1 class="g-h">${o.title}</h1>`:greetHead())+(o.text?`<p class="g-p">${o.text}</p>`:'');
+function greet(o){o=o||{};
+  return`<div class="greet"><div class="g-txt">${greetTxt(o)}</div>${ruru({size:'lg',mood:o.mood||'happy',id:o.id||'rr'})}</div><div id="name"></div>`}
+// o — те же параметры, что у greet (text может быть функцией: текст пересчитывается после ввода имени); onChange — после смены имени
+function greetBind(o,onChange){
+  o=o||{};const b=$('#g-edit');if(!b)return;
+  b.onclick=()=>{
+    const el=$('#name');if(!el)return;const nm=getName();
+    el.innerHTML=`<div class="card namecard"><b>${nm?'Новое имя':'Как тебя зовут?'}</b><span class="small muted">Имя видно только на этом телефоне и никуда не отправляется.</span><div class="row" style="flex-wrap:nowrap"><input id="nm-in" class="nmin" maxlength="20" placeholder="Имя" autocomplete="given-name" value="${esc(nm)}"><button class="btn" id="nm-ok" type="button">Готово</button></div></div>`;
+    const inp=$('#nm-in'),close=()=>{el.innerHTML=''},done=()=>{const v=inp.value.trim();if(v)setName(v);close();
+      const g=$('.greet .g-txt');if(g){const t=typeof o.text==='function'?o.text():o.text;g.innerHTML=greetTxt(Object.assign({},o,{text:t}));greetBind(o,onChange)}onChange&&onChange()};
+    $('#nm-ok').onclick=done;inp.onkeydown=e=>{if(e.key==='Enter')done();if(e.key==='Escape')close()};inp.focus();
+  };
+}
+/* Карточка темы цвета предмета. o: {subj:'s-ma'|'s-ru', icon, sub, title, meta, art, href, h:'h1'|'h2', attrs, extra} */
+function topicCard(o){
+  const h=o.h||'h1',tag=o.href?'a':'header';
+  return`<${tag} class="topic ${o.subj}"${o.href?` href="${esc(o.href)}"`:''}${o.attrs||''}><span class="t-sub">${o.icon||''}${o.sub}</span><${h} class="t-title">${o.title}</${h}>`+
+    `${o.meta?`<span class="t-meta">${o.meta}</span>`:''}${o.art?`<span class="t-art"><img src="${o.art}" width="435" height="512" alt="" decoding="async"></span>`:''}${o.extra||''}</${tag}>`;
+}
+// шапка урока: «закрыть» слева, предмет по центру, под ним полоса и счётчик
+const lessonTop=(subj,i,N,cnt)=>`<div class="ltop"><button type="button" class="iconbtn cbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><span class="lsubj">${esc(subj)}</span><div class="lprog"><div class="pbar"><i style="width:${i/N*100}%"></i></div><span class="cnt">${cnt||`${i+1} из ${N}`}</span></div></div>`;
+// вердикт в панели проверки: верно — зелёный значок, ошибка — Руру «ой»
+const verdict=(ok,text)=>ok?`<div class="verdict"><span class="vbadge">${I.ok}</span><span class="v">${text}</span></div>`:`<div class="verdict is-oops">${ruru({size:'md',mood:'oops'})}<span class="v">${text}</span></div>`;
+
+/* Нижний «док»: меню вкладок и панель проверки закреплены снизу. Их настоящая высота (вместе с полосой «домой»)
+   записывается в --dock на <html>, и контент получает такой же отступ снизу: последний элемент всегда виден над ними,
+   а когда их нет (итог, экран без меню) — лишней пустой полосы нет. Высота пересчитывается при любом изменении панели. */
+function dock(){
+  const bars=[...document.querySelectorAll('nav.tabs,#checkbar')];if(!bars.length)return;
+  const set=()=>{let h=0;bars.forEach(b=>{if(!b.hidden&&getComputedStyle(b).display!=='none')h=Math.max(h,b.getBoundingClientRect().height)});
+    document.documentElement.style.setProperty('--dock',Math.ceil(h)+'px')};
+  set();
+  if(window.ResizeObserver){const ro=new ResizeObserver(set);bars.forEach(b=>ro.observe(b))}
+  if(window.MutationObserver){const mo=new MutationObserver(set);bars.forEach(b=>mo.observe(b,{attributes:true,attributeFilter:['hidden','class']}))}
+  addEventListener('resize',set);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',dock);else dock();
+
 window.U={LS,getJ,setJ,TAG,link,track,ev,initGC,logDay,streak,activeToday,setStars,starsOf,totalStars,getName,setName,
   TTS,voiceOn,autoSpeakOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameUI,hello,dayKey,
-  ruru,ruruMood,ruruLook,ruruPose};
+  ruru,ruruMood,ruruLook,ruruPose,chips,topbar,backLink,greet,greetBind,topicCard,lessonTop,verdict};
 })();

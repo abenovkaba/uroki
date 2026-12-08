@@ -5,7 +5,7 @@
 "use strict";
 const TOPIC={grade:'2',id:'sostav-slova'};
 const ev=(name,...rest)=>U.ev(TOPIC,name,...rest);
-const {$,esc,I,mascot}=U;
+const {$,esc,I}=U;
 let D=null,WORD={},META={},S=null,tab='levels',CUR=null;
 
 /* ---------- прогресс темы ---------- */
@@ -94,21 +94,23 @@ function greetText(){
   if(st>1)return U.hello()+` Ты занимаешься ${st} ${U.plural(st,'день','дня','дней')} подряд. Продолжим?`;
   return U.hello()+' Продолжим разбирать слова?';
 }
+// приветствие на главной темы: «Привет, Имя!» — заголовком (общая оболочка), остальной текст — под ним
+const greetRest=()=>greetText().slice(U.hello().length).trim();
 function renderLevels(){
+  const nDone=D.levels.filter((_,i)=>lvState(i).done).length;
   const rec=D.levels.findIndex((_,i)=>unlocked(i)&&!lvState(i).done);
   app().innerHTML=`
-  <div class="topbar"><a class="back" id="back" href="${esc(U.link('../'))}">${I.back}2 класс</a><div id="name"></div></div>
-  <header class="hello"><span class="eyebrow">Русский язык · 2 класс</span><h1>Состав слова</h1></header>
-  ${U.statsBar(TOPIC.id)}
-  <div class="mascotline">${mascot('happy')}<div class="bubble">${greetText()}</div></div>
-  <div style="display:flex;flex-direction:column;gap:12px">${D.levels.map((L,i)=>{const s=lvState(i),un=unlocked(i);
+  ${U.topbar(U.backLink(U.link('../'),'2 класс','back'),U.chips(TOPIC.id,totalStars()))}
+  ${U.greet({text:greetRest()})}
+  ${U.topicCard({subj:'s-ru',icon:I.book,sub:'Русский язык · 2 класс',title:'Состав слова',meta:`Пройдено ${nDone} из ${D.levels.length} ${U.plural(D.levels.length,'уровня','уровней','уровней')}`,art:'../../shared/brand/icons/icon-letters-512.webp'})}
+  <div class="lvls">${D.levels.map((L,i)=>{const s=lvState(i),un=unlocked(i);
     return`<button type="button" class="lvl ${un?'':'locked'} ${i===rec?'rec':''} ${s.stars>=3?'done':''}" data-lv="${i}">
       <span class="disc">${un?signSVG(L.sign,'#fff',5):I.lock}</span>
       <span class="tx"><span class="eyebrow">Уровень ${i+1}</span><b>${esc(L.name)}</b>${U.starRow(s.stars,3)}
       <span class="small muted">${un?(s.runs?'Лучший результат: '+s.best+'%':'10 заданий · 5–10 минут'):'Откроется, когда пройдёшь уровень '+i}</span></span>
       <span class="go">${un?I.arrow:''}</span></button>`}).join('')}</div>
   <p class="small muted">Тренажёр объясняет, что нужно сделать. Решаешь ты сам.</p>`;
-  U.nameUI($('#name'),()=>{const b=document.querySelector('.bubble');if(b)b.innerHTML=greetText()});
+  U.greetBind({text:greetRest});
   app().querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const l=+b.dataset.lv;if(!unlocked(l)){U.toast(`Сначала пройди уровень ${l}: нужно 7 верных ответов из 10.`,2800);return}startLevel(l)});
 }
 
@@ -151,7 +153,7 @@ function newTask(){
 }
 function renderLesson(){
   inLesson(true);const l=CUR.l,L=D.levels[l],N=CUR.list.length;
-  app().innerHTML=`<div class="ltop"><button type="button" class="iconbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><div class="pbar"><i style="width:${CUR.i/N*100}%"></i></div><span class="cnt">${CUR.i+1}/${N}</span></div>
+  app().innerHTML=`${U.lessonTop('Русский язык',CUR.i,N,`${CUR.i+1}/${N}`)}
   <div class="qhead"><span class="lvtag">Уровень ${l+1} · ${esc(L.name)}</span><h2 class="qtitle">${esc(L.task)}</h2>
   <button type="button" class="helpbtn" id="help"><span class="q">?</span><span>Что нужно сделать?</span></button></div>
   <div class="card board" id="board"></div>`;
@@ -271,7 +273,7 @@ function checkStep(){
   if(ok){st.k++;armNudge();drawBoard();say((t==='base'?'':'Верно! ')+STEP_TEXT[STEPS[l][st.k]]);drawCheck();return}
   st.wait=true;drawBoard();
   const cb=$('#checkbar');cb.className='checkbar bad';
-  $('#checkin').innerHTML=`<div class="verdict">${mascot('think')}<span class="v">Посмотри, как правильно</span></div><p class="why">${esc(why)}</p>
+  $('#checkin').innerHTML=`${U.verdict(false,'Посмотри, как правильно')}<p class="why">${esc(why)}</p>
    <button type="button" class="btn wide" id="stepnext">Дальше: ${esc(STEP_NAME[STEPS[l][st.k+1]].toLowerCase())}</button>`;
   $('#stepnext').onclick=()=>{st.wait=false;st.k++;drawBoard();drawCheck();armNudge()};
 }
@@ -300,7 +302,7 @@ function finishTask(ok,why,ans){
   drawBoard();
   const last=CUR.i>=CUR.list.length-1,cb=$('#checkbar');cb.className='checkbar '+(ok?'ok':'bad');
   const step=CUR.l>=2;
-  $('#checkin').innerHTML=`<div class="verdict">${mascot(ok?'happy':'think')}<span class="v">${ok?(CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):(step?'Есть ошибки. Посмотри весь разбор':'Посмотри, как правильно')}</span></div>
+  $('#checkin').innerHTML=`${U.verdict(ok,ok?(CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):(step?'Есть ошибки. Посмотри весь разбор':'Посмотри, как правильно'))}
    ${ok&&CUR.helped?'<p class="why">Задание с подсказкой не идёт в зачёт. Следующее попробуй сам, и оно засчитается.</p>':''}
    ${ok?'':`<div class="answer">${ans}</div><p class="why">${esc(why)}</p>${CUR.helped?'':'<p class="small muted">Если задание непонятно, нажми «Что нужно сделать?».</p>'}`}
    <button type="button" class="btn wide" id="next">${last?'Закончить':'Дальше'}</button>`;
@@ -314,7 +316,7 @@ function finish(){
   inLesson(false);$('#nav').hidden=true;
   const opened=!wasDone&&s.done&&l<D.levels.length-1;
   const wrong=[...new Set(CUR.wrong)],hinted=[...new Set(CUR.hinted)];
-  app().innerHTML=`<div class="card finish">${mascot(pct>=70?'wow':'happy')}
+  app().innerHTML=`<div class="finish">${U.ruru({size:'lg',mood:'happy',id:'rr',rays:pct>=70})}
    <h1>${pct>=70?'Уровень пройден!':'Хорошая тренировка!'}</h1>
    ${U.starRow(stars,3)}
    <div class="tiles"><div class="tile" style="--tc:var(--ok)"><span class="h">Верно</span><span class="b">${CUR.ok}/${N}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${stars}</span></div><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${U.streak(TOPIC.id)}</span></div></div>
@@ -322,7 +324,7 @@ function finish(){
    ${pct<70?`<p class="muted">Чтобы открыть следующий уровень, нужно 7 верных ответов из 10 без подсказки. Попробуй ещё раз, у тебя получится.</p>`:''}
    ${hinted.length?`<p class="small muted">С подсказкой (не в зачёт): ${hinted.map(esc).join(', ')}</p>`:''}
    ${wrong.length?`<p class="small muted">Повтори слова: ${wrong.map(esc).join(', ')}</p>`:''}
-   <div style="display:flex;flex-direction:column;gap:12px;width:100%">
+   <div class="f-acts">
     ${s.done&&l<D.levels.length-1?`<button type="button" class="btn wide" id="f-next">Уровень ${l+2}</button>`:''}
     <button type="button" class="btn wide ${s.done&&l<D.levels.length-1?'ghost':''}" id="f-again">Ещё раз</button>
     <button type="button" class="btn wide ghost" id="f-home">К уровням</button></div></div>`;
@@ -354,7 +356,7 @@ function openHelp(){
 function drawHelp(){
   const ex=HELP.ex,st=ex.steps[HELP.k],last=HELP.k>=ex.steps.length-1,say=helpSay(HELP.l);
   sheet(`<div class="sheethead"><h2>Что нужно сделать?</h2><button type="button" class="iconbtn" id="h-x" aria-label="Закрыть">${I.x}</button></div>
-   <div class="mascotline">${mascot('happy')}<div class="bubble">${esc(say)}</div></div>
+   <div class="mascotline">${U.ruru({size:'sm',mood:'happy'})}<div class="bubble">${esc(say)}</div></div>
    ${U.canSpeak()?`<button type="button" class="btn ghost" id="h-say" style="align-self:flex-start;display:flex;gap:8px;align-items:center;padding:9px 14px;font-size:.85rem"><span style="width:22px;height:22px;display:inline-grid">${I.speaker}</span>Послушать</button>`:''}
    ${HELP.l===3?tutorialBlock():''}
    <div class="exbox"><span class="lbl">Пример на другом слове</span><p class="lead">${esc(ex.lead)}</p>
@@ -470,5 +472,5 @@ fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status
   if(/[?&]zero=0/.test(location.search))D.zeroEnding=false; // проверка настройки без правки data.json
   U.setStars(TOPIC.id,totalStars());
   renderTabs();route();ev('open');
-}).catch(e=>{app().innerHTML=`<div class="card empty">${mascot('think')}<h2>Не получилось загрузить задания</h2><p class="muted">Проверь интернет и обнови страницу.</p><button type="button" class="btn" onclick="location.reload()">Обновить</button></div>`});
+}).catch(e=>{app().innerHTML=`<div class="card empty">${U.ruru({size:'md',mood:'oops'})}<h2>Не получилось загрузить задания</h2><p class="muted">Проверь интернет и обнови страницу.</p><button type="button" class="btn" onclick="location.reload()">Обновить</button></div>`});
 })();

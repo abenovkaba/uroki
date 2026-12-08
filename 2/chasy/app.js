@@ -20,8 +20,8 @@ const VI={arr:'<svg class="arr" viewBox="0 0 28 28" fill="none" stroke="currentC
   oops:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>',
   play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
   calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7.5 8.5h3M9 7v3M13.5 8.5h3M7.5 15.5l3-3M10.5 15.5l-3-3M13.5 14h3M13.5 16.5h3"/></svg>'};
-const verdict=(ok,text)=>ok?`<div class="verdict"><span class="vbadge">${VI.ok}</span><span class="v">${text}</span></div>`:`<div class="verdict is-oops">${U.ruru({size:'md',mood:'oops'})}<span class="v">${text}</span></div>`;
-const lessonTop=(i,N)=>`<div class="ltop"><button type="button" class="iconbtn cbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><span class="lsubj">Математика</span><div class="lprog"><div class="pbar"><i style="width:${i/N*100}%"></i></div><span class="cnt">${i+1} из ${N}</span></div></div>`;
+const verdict=U.verdict;
+const lessonTop=(i,N)=>U.lessonTop('Математика',i,N);
 let D=null,S=null,tab='levels',CUR=null,LN=null;
 const NSELF=7,NEED=5; // «Сам»: 7 заданий, уровень пройден от 5 верных (≥70%)
 
@@ -394,17 +394,6 @@ function greetText(){
   if(st>1)return`Ты занимаешься ${st} ${U.plural(st,'день','дня','дней')} подряд. Продолжим?`;
   return'Продолжим?';
 }
-// приветствие: имя прямо в заголовке, ✎ рядом открывает ввод имени; без имени — «Привет!» и ссылка «Как тебя зовут?»
-const greetHTML=()=>{const nm=U.getName();
-  return nm?`<h1 class="g-h">Привет, ${esc(nm)}!<button type="button" class="g-edit" id="g-edit" aria-label="Сменить имя">${VI.pen}</button></h1><p class="g-p">${greetText()}</p>`
-    :`<h1 class="g-h">Привет!</h1><button type="button" class="g-ask" id="g-edit">Как тебя зовут?</button><p class="g-p">${greetText()}</p>`};
-function bindGreet(){const b=$('#g-edit');if(b)b.onclick=nameEdit}
-function nameEdit(){
-  const el=$('#name');if(!el)return;const nm=U.getName();
-  el.innerHTML=`<div class="card namecard"><b>${nm?'Новое имя':'Как тебя зовут?'}</b><span class="small muted">Имя видно только на этом телефоне и никуда не отправляется.</span><div class="row" style="flex-wrap:nowrap"><input id="nm-in" class="nmin" maxlength="20" placeholder="Имя" autocomplete="given-name" value="${esc(nm)}"><button class="btn" id="nm-ok" type="button" style="padding:12px 18px;min-height:52px">Готово</button></div></div>`;
-  const inp=$('#nm-in'),close=()=>{el.innerHTML=''},done=()=>{const v=inp.value.trim();if(v)U.setName(v);close();const g=$('.greet .g-txt');if(g){g.innerHTML=greetHTML();bindGreet()}};
-  $('#nm-ok').onclick=done;inp.onkeydown=e=>{if(e.key==='Enter')done();if(e.key==='Escape')close()};inp.focus();
-}
 let SEC=null; // выбранный раздел на пути (только на экране, не сохраняется)
 const discFor=id=>{
   const L={a1:{h:3,m:0},a2:{h:10,m:10},a3:{h:4,m:39},a4:{h:7,m:20,ring:true},a5:{h:9,m:40}}[id];
@@ -447,12 +436,11 @@ function renderLevels(){
   if(SEC==null){const k=D.sections.findIndex(sec=>sec.levels.some(id=>unlocked(id)&&!lvState(id).done));SEC=k<0?0:k}
   const sec=D.sections[SEC],rec=sec.levels.find(id=>unlocked(id)&&!lvState(id).done);
   app().innerHTML=`
-  <div class="topbar"><a class="back" id="back" href="${esc(U.link('../'))}">${I.back}2 класс</a><div class="chips"><span class="chip fire ${on?'':'off'}" title="Дней подряд">${I.fire}${st}<small>${U.plural(st,'день','дня','дней')}</small></span><span class="chip gold" title="Звёзды">${I.star('var(--gold)')}${totalStars()}</span></div></div>
-  <div class="greet"><div class="g-txt">${greetHTML()}</div>${U.ruru({size:'lg',mood:'happy',id:'rr'})}</div>
-  <div id="name"></div>
+  ${U.topbar(U.backLink(U.link('../'),'2 класс','back'),U.chips(TOPIC.id,totalStars()))}
+  ${U.greet({text:greetText()})}
   <div class="secsw" role="group" aria-label="Разделы">${D.sections.map((x,i)=>`<button type="button" class="${i===SEC?'on':''}" data-sec="${i}" aria-pressed="${i===SEC}">${esc(x.name)} <span>${x.levels.length}</span></button>`).join('')}</div>
   <div class="trail">
-  <header class="topic s-ma"><span class="t-sub">${VI.calc}Математика · 2 класс</span><h1>Часы и время</h1><span class="t-meta">Пройдено ${nDone} из ${all.length} ${U.plural(all.length,'уровня','уровней','уровней')}</span><span class="t-art"><img src="../../shared/brand/icons/icon-clock-512.webp" width="435" height="512" alt="" decoding="async"></span></header>
+  ${U.topicCard({subj:'s-ma',icon:I.calc,sub:'Математика · 2 класс',title:'Часы и время',meta:`Пройдено ${nDone} из ${all.length} ${U.plural(all.length,'уровня','уровней','уровней')}`,art:'../../shared/brand/icons/icon-clock-512.webp'})}
   <div class="path">${sec.levels.map(id=>{const L=D.levels[id],s=lvState(id),un=unlocked(id);
       const cls=!un?'is-locked':id===rec?'is-current':s.done?'is-done':'is-open';
       const node=!un?I.lock:id===rec?VI.play:s.done?VI.ok:`<span class="nlbl">${lvLabel(id)}</span>`;
@@ -462,7 +450,7 @@ function renderLevels(){
       <span class="pcard"><span class="p-name">${esc(L.short||L.name)}</span>${un&&s.runs?U.starRow(s.stars,3):''}</span></button>`}).join('')}</div>
   </div>
   <p class="small muted">Оба раздела можно проходить в любом порядке. Тренажёр объясняет, что нужно сделать. Решаешь ты сам.</p>`;
-  bindGreet();
+  U.greetBind({text:greetText});
   pathShapes();if(window.ResizeObserver){if(PATHRO)PATHRO.disconnect();PATHRO=new ResizeObserver(()=>pathShapes());PATHRO.observe($('.path'))}
   app().querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{SEC=+b.dataset.sec;renderLevels()});
   let tipT=0;

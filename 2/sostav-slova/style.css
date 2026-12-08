@@ -96,3 +96,38 @@ details.tblock .in{padding:0 14px 14px;display:flex;flex-direction:column;gap:10
 .optbtn{border:2px dashed var(--muted);background:var(--card);border-radius:14px;padding:10px 16px;font-weight:800;font-size:1rem;min-height:48px;color:var(--ink);display:inline-block}
 .optbtn[aria-pressed="true"]{border-style:solid;border-color:var(--accent);background:var(--hl);color:var(--accent)}
 .optbtn.tap{border-style:solid;border-color:var(--accent);outline:3px solid var(--gold);outline-offset:2px}
+
+/* ======================================================================================
+   Дизайн-система v1: общая оболочка (shared/shell.css). Экраны заданий пока прежние — здесь только то,
+   чтобы они правильно выглядели на новых токенах. Цвета разметки --mk-* не используются и не меняются.
+   ====================================================================================== */
+.ds body{--c:var(--rus);--cd:var(--rus-lo);--cbg:var(--rus-50)}
+/* уровни: мягкие карточки, кружок цвета предмета */
+.ds .lvls{display:flex;flex-direction:column;gap:12px}
+.ds .lvl{border:0;border-radius:var(--r-lg);background:linear-gradient(180deg,#fff,var(--surface-2));box-shadow:inset 0 1px 0 #fff,var(--sh-1);color:var(--ink);font-family:var(--f-body)}
+.ds .lvl:active:not(.locked){transform:translateY(2px);box-shadow:inset 0 1px 0 #fff}
+.ds .lvl .disc{border-radius:20px;background:linear-gradient(160deg,var(--rus-hi),var(--rus) 55%,var(--rus-lo));box-shadow:0 6px 12px -6px rgba(201,74,51,.6)}
+.ds .lvl .tx b{font-family:var(--f-display);font-weight:800;letter-spacing:-.01em}
+.ds .lvl.rec{background:var(--rus-50);box-shadow:inset 0 0 0 2px var(--rus),0 8px 20px -10px rgba(201,74,51,.45)}
+.ds .lvl.done .disc{background:linear-gradient(180deg,var(--brand-hi),var(--brand));color:var(--ink)}
+.ds .lvl.locked{opacity:1;background:var(--surface-3);box-shadow:none}
+.ds .lvl.locked .disc{background:var(--surface);color:var(--muted-2);box-shadow:inset 0 0 0 1px var(--line)}
+.ds .lvl.locked .tx b{color:var(--muted-2)}
+/* выбор ребёнка в задании и в примерах: синий цвет выбора дизайн-системы (в ds --accent тёмный, его не видно рядом с готовой разметкой) */
+.ds .board,.ds .exbox,.ds .sheet .paper{--accent:var(--sel);--hl:var(--sel-50)}
+.ds .stp.now{background:var(--math-lo);color:#fff}
+.ds .stp.done{background:var(--ok-50);color:var(--ok)}
+.ds .wchip,.ds .optbtn{font-family:var(--f-body);color:var(--ink)}
+.ds .wchip{border:0;border-radius:var(--r-md);background:linear-gradient(180deg,#fff,var(--surface-2));box-shadow:inset 0 1px 0 #fff,var(--sh-1)}
+.ds .wchip[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--sel),0 8px 20px -10px rgba(28,120,219,.45);color:var(--ink)}
+.ds .wchip.ok{box-shadow:inset 0 0 0 2px var(--ok-line)}
+.ds .wchip.bad{box-shadow:inset 0 0 0 2px var(--oops-line)}
+.ds .optbtn{border-color:var(--line-2);border-radius:var(--r-md)}
+.ds .optbtn[aria-pressed="true"]{color:var(--ink)}
+.ds .paper{background-color:var(--surface)}
+.ds .forms b{color:var(--rus-lo)}
+.ds .sign b{color:var(--rus-lo)}
+/* правильный разбор на панели ошибки — компактнее, чтобы панель с кнопкой «Дальше» помещалась на низких экранах */
+.ds .checkbar .answer{padding:4px 8px}
+.ds .checkbar .answer svg.word{max-height:88px;width:auto;max-width:100%}
+@media (max-height:700px){.ds .checkbar .answer svg.word{max-height:72px}.ds .checkbar .verdict.is-oops .ruru{--w:64px;margin-bottom:-14px}}

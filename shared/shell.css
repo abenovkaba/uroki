@@ -26,7 +26,7 @@
 
 *{box-sizing:border-box}
 html,body{background:var(--bg)}
-:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+:root{padding-top:env(safe-area-inset-top,0px)}
 body{color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;margin:0;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(96px + env(safe-area-inset-bottom,0px))}
 body.inlesson{padding-bottom:calc(300px + env(safe-area-inset-bottom,0px))}
@@ -104,13 +104,13 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 
 /* лист снизу */
 .scrim{position:fixed;inset:0;background:rgba(10,12,25,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--card);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;max-height:92vh;overflow:auto}
+.sheet{background:var(--card);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
 .sheethead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 
 /* панель проверки */
 .checkbar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:2px solid var(--line);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .checkbar.ok{background:var(--okbg);border-color:transparent} .checkbar.bad{background:var(--goldbg);border-color:transparent}
-.checkbar .in{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}
+.checkbar .in{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px;max-height:60vh;max-height:60dvh;overflow:auto;overscroll-behavior:contain}
 .verdict{display:flex;align-items:center;gap:10px}
 .verdict .v{font-family:var(--display);font-weight:800;font-size:1.15rem}
 .checkbar.ok .v{color:var(--ok)}
@@ -207,12 +207,15 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
   --display:var(--f-display); --body:var(--f-body);
 }
 /* цвет предмета для шапки и карточки темы */
-.ds .s-ma{--subj-mid:var(--math-mid);--subj:var(--math);--subj-hi:var(--math-hi);--subj-lo:var(--math-lo);--subj-50:var(--math-50);--on-subj:#fff}
-.ds .s-ru{--subj:var(--rus);--subj-hi:var(--rus-hi);--subj-lo:var(--rus-lo);--subj-50:var(--rus-50);--on-subj:#fff}
+.ds .s-ma{--subj-mid:var(--math-mid);--subj:var(--math);--subj-hi:var(--math-hi);--subj-lo:var(--math-lo);--subj-50:var(--math-50);--on-subj:#fff;--subj-rgb:28,120,219}
+.ds .s-ru{--subj-mid:#E0634A;--subj:var(--rus);--subj-hi:var(--rus-hi);--subj-lo:var(--rus-lo);--subj-50:var(--rus-50);--on-subj:#fff;--subj-rgb:201,74,51}
 .ds .s-kz{--subj:var(--kaz);--subj-hi:var(--kaz-hi);--subj-lo:var(--kaz-lo);--subj-50:var(--kaz-50);--on-subj:var(--ink)}
 .ds .s-wo{--subj:var(--world);--subj-hi:var(--world-hi);--subj-lo:var(--world-lo);--subj-50:var(--world-50);--on-subj:#fff}
 
-.ds body{font-family:var(--f-body);font-weight:500;font-size:17px;line-height:1.5;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+.ds body{font-family:var(--f-body);font-weight:500;font-size:1.0625rem;line-height:1.5;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* отступ снизу = высота закреплённых снизу меню или панели проверки (--dock, считает U.dock) + воздух;
+   без них — только полоса «домой». Один и тот же на всех страницах и экранах */
+.ds body,.ds body.inlesson,.ds body.notabs{padding-bottom:calc(max(var(--dock,0px),env(safe-area-inset-bottom,0px)) + 24px)}
 .ds h1,.ds h2,.ds h3{font-family:var(--f-display);letter-spacing:-.025em}
 .ds h1{font-size:1.85rem;font-weight:900;line-height:1.1}
 .ds h2{font-size:1.3rem;font-weight:800}
@@ -252,13 +255,13 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 /* ---------- карточка темы: цвет предмета, мягкий объём ---------- */
 .ds .topic{position:relative;overflow:hidden;border-radius:var(--r-lg);padding:16px 20px 18px;color:var(--on-subj);
   background:linear-gradient(160deg,var(--subj-mid,var(--subj)) 0%,var(--subj) 50%,var(--subj-lo) 100%);
-  box-shadow:0 14px 26px -12px rgba(28,120,219,.55),inset 0 1px 0 rgba(255,255,255,.35);display:flex;flex-direction:column;gap:4px;min-height:136px}
+  box-shadow:0 14px 26px -12px rgba(var(--subj-rgb,28,120,219),.55),inset 0 1px 0 rgba(255,255,255,.35);display:flex;flex-direction:column;gap:4px;min-height:136px;text-decoration:none}
 .ds .topic .t-sub{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.98rem;white-space:nowrap;max-width:calc(100% - 112px)}
 .ds .topic .t-sub svg{width:28px;height:28px}
-.ds .topic h1{color:inherit;font-size:2.1rem;line-height:1.02;letter-spacing:-.03em;max-width:64%}
+.ds .topic .t-title{color:inherit;font-size:2.1rem;font-weight:900;line-height:1.02;letter-spacing:-.03em;max-width:64%;margin:0;overflow-wrap:anywhere}
 .ds .topic .t-meta{font-weight:600;font-size:1rem;max-width:64%}
 /* иллюстрация темы — внутри карточки, не выходит за края */
-.ds .topic .t-art{position:absolute;right:14px;top:50%;width:108px;height:auto;transform:translateY(-50%);pointer-events:none;filter:drop-shadow(0 12px 10px rgba(8,45,110,.38)) drop-shadow(0 2px 3px rgba(8,45,110,.25))}
+.ds .topic .t-art{position:absolute;right:14px;top:50%;width:108px;height:auto;transform:translateY(-50%);pointer-events:none;filter:drop-shadow(0 12px 10px rgba(var(--subj-rgb,8,45,110),.38)) drop-shadow(0 2px 3px rgba(0,0,0,.18))}
 .ds .topic .t-art img{width:100%;height:auto;display:block}
 
 /* ---------- путь урока: узлы и «таблетки» (пройден / текущий / открыт / закрыт), как в эталоне ---------- */
@@ -356,7 +359,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 
 /* ---------- вкладки ---------- */
 .ds nav.tabs{background:var(--surface);border-top:0;box-shadow:var(--sh-up);border-radius:var(--r-lg) var(--r-lg) 0 0}
-.ds nav.tabs button{color:var(--muted);border:0;border-radius:var(--r-md);min-height:56px;font-weight:800}
+.ds nav.tabs button{color:var(--muted);border:0;border-radius:var(--r-md);min-height:56px;min-width:0;font-weight:800;font-size:.8rem;line-height:1.2}
+.ds nav.tabs button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ds nav.tabs button[aria-current="page"]{color:var(--ink);background:var(--brand-50);border:0}
 .ds nav.tabs button[aria-current="page"] svg{color:var(--brand-lo)}
 
@@ -429,3 +433,78 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
   @keyframes ruru-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(calc(var(--w)*-.12)) scale(1.04,.97)}70%{transform:translateY(0) scale(.98,1.02)}100%{transform:none}}
 }
 @media (prefers-reduced-motion:reduce){.ruru *{transition:none!important}}
+
+/* ======================================================================================
+   ОБЩАЯ ОБОЛОЧКА СТРАНИЦ (главная, класс, темы): шапка, приветствие с Руру, ввод имени, шапка урока, итог.
+   Разметку даёт shell.js (U.topbar, U.greet, U.topicCard, U.lessonTop, U.verdict), поэтому на всех страницах она одна.
+   ====================================================================================== */
+.ds .wrap{gap:20px;padding-top:12px}
+.ds .topbar{flex-wrap:nowrap}
+.ds #name:empty{display:none}
+/* приветствие как в эталоне: крупный заголовок слева, крупный Руру справа */
+.ds .greet{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ds .greet .g-txt{flex:1;min-width:0;padding-left:4px}
+.ds .g-h{font-size:2rem;line-height:1.08;letter-spacing:-.03em;overflow-wrap:anywhere}
+.ds .g-p{margin:8px 0 0;font-size:1.05rem;font-weight:500;line-height:1.35;color:var(--ink-2)}
+.ds .greet .ruru{--w:160px;margin:-4px -10px -18px 0}
+@media (max-width:374px){.ds .greet .ruru{--w:136px}.ds .g-h{font-size:1.75rem}}
+/* шапка урока (как в эталоне): «закрыть» слева, по центру «Математика», под ней полоса и «5 из 7». Одна строка, без чёрного */
+.ds .ltop{grid-template-columns:48px 1fr 48px;grid-template-rows:auto auto;column-gap:10px;row-gap:4px}
+.ds .ltop .cbtn{grid-row:1/3;align-self:start;width:48px;height:48px;border-radius:50%;background:var(--surface);box-shadow:var(--sh-1);color:var(--ink)}
+.ds .ltop .cbtn svg{width:22px;height:22px}
+.ds .lsubj{grid-column:2;text-align:center;font-family:var(--f-display);font-weight:800;font-size:1.05rem;line-height:1.25;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds .lprog{grid-column:2/4;display:flex;align-items:center;gap:10px;min-width:0}
+.ds .lprog .pbar{flex:1;height:10px}
+.ds .cnt{color:var(--muted);font-weight:700;font-size:.95rem;min-width:0;white-space:nowrap}
+.ds .sheet .mascotline{align-items:center}
+.ds .sheet .mascotline .ruru{margin:-4px 0 -8px}
+/* итог (как в эталоне): без карточки, на фоне; плитки с иконками; главная «Дальше», вторичная «К уровням», «Ещё раз» — ссылкой */
+.ds .finish{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:8px 0 4px;background:radial-gradient(70% 40% at 50% 14%,rgba(255,213,103,.28),transparent 70%)}
+.ds .finish .ruru{--w:176px;margin-bottom:-8px}
+.ds .finish h1{font-size:2rem;letter-spacing:-.035em}
+.ds .finish .tiles{margin-top:2px}
+.ds .finish .tile{border:0;border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1);padding:14px 4px 12px;gap:2px;align-items:center}
+.ds .finish .tile svg{width:36px;height:36px;margin-bottom:2px}
+.ds .finish .tile .b{padding:0;font-family:var(--f-display);font-weight:800;font-size:1.35rem;color:var(--ink)}
+.ds .finish .tile .h{background:none;padding:0;color:var(--muted);font-size:.85rem;font-weight:600;letter-spacing:0;text-transform:none}
+.ds .finish .f-open{color:var(--ink)}
+.ds .f-acts{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:4px}
+.ds .f-acts .btn{display:flex;align-items:center;justify-content:center}
+.ds .f-acts .btn svg{width:22px;height:22px;margin-left:8px;flex:none}
+.ds .f-acts .linkbtn{align-self:center}
+/* приветствие: ✎ рядом с именем, «Как тебя зовут?» — ссылкой */
+.ds .g-edit{display:inline-grid;place-items:center;vertical-align:middle;width:48px;height:48px;margin:-8px -8px -8px 0;border:0;background:none;color:var(--muted-2);border-radius:50%}
+.ds .g-edit svg{width:22px;height:22px}
+.ds .g-ask{display:inline-block;margin-top:2px;padding:12px 0;min-height:48px;border:0;background:none;color:var(--math-lo);font-weight:700;font-size:1.05rem;text-decoration:underline;text-underline-offset:3px}
+.ds .g-ask+.g-p{margin-top:0}
+.ds .namecard{display:flex;flex-direction:column;gap:8px}
+/* Руру целиком внутри панели: без отрицательного отступа сверху (раньше макушку срезал край прокручиваемой панели) */
+.ds .verdict.is-oops .ruru{--w:84px;flex:none;margin:2px -4px -20px -6px}
+.ds .greet .ruru::before{opacity:.65}
+.ds .namecard .btn{padding:12px 18px;min-height:52px;flex:none}
+.ds .ltop .cbtn{min-width:48px;min-height:48px;padding:0}
+/* название слева в шапке главной */
+.ds .brand{font-family:var(--f-display);font-weight:900;font-size:1.35rem;letter-spacing:-.03em;color:var(--ink);min-height:48px;display:inline-flex;align-items:center}
+/* карточка темы-ссылка (страница класса) */
+.ds a.topic{color:var(--on-subj)}
+.ds a.topic:active{transform:translateY(2px)}
+.ds a.topic:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.ds .topic .t-stars{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-weight:800}
+.ds .topic .t-stars svg{width:18px;height:18px}
+.ds .topic .t-go{position:absolute;right:14px;bottom:12px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22)}
+.ds .topic .t-go svg{width:20px;height:20px}
+.ds .subj{display:flex;flex-direction:column;gap:12px}
+.ds .subj h2{font-size:1.15rem}
+.ds .foot{font-size:.95rem;color:var(--muted);line-height:1.45}
+/* главная: класс 2 — большая карточка, остальные — «скоро» */
+.ds .grade{--on-subj:var(--ink);--subj-rgb:228,142,6;background:linear-gradient(160deg,var(--brand-hi) 0%,#FEBB3C 45%,var(--brand) 100%);color:var(--on-brand);box-shadow:0 14px 26px -12px var(--brand-glow),inset 0 1px 0 rgba(255,255,255,.55)}
+.ds .grade .t-num{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-family:var(--f-display);font-weight:900;font-size:5.4rem;line-height:1;letter-spacing:-.06em;color:rgba(255,255,255,.55);text-shadow:0 6px 14px rgba(200,110,0,.25)}
+.ds .soon{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ds .soon span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:72px;border-radius:var(--r-md);background:var(--surface-3);color:var(--muted-2);font-weight:700;font-size:.9rem;line-height:1.25;text-align:center}
+.ds .soon b{font-family:var(--f-display);font-weight:800;font-size:1rem;color:var(--muted)}
+/* ореол и лучи крупного Руру не выходят за край экрана: иначе мобильный браузер расширяет страницу,
+   появляется горизонтальная прокрутка и нижнее меню уезжает за край */
+.ds .greet,.ds .finish{overflow-x:clip}
+@supports not (overflow:clip){.ds .greet,.ds .finish{overflow-x:hidden;overflow-y:visible}.ds body{overflow-x:hidden}}
+/* главная кнопка панели проверки всегда видна: если разбор длинный и панель прокручивается, кнопка остаётся внизу */
+.ds .checkbar .in>.btn:last-child{position:sticky;bottom:0;flex:none}
