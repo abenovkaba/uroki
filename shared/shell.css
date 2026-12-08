@@ -290,7 +290,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 .ds .pstep.is-current .pnode{z-index:3;width:48px;height:48px;box-shadow:0 0 0 3px #fff,0 6px 12px -4px rgba(28,120,219,.55)}
 /* фигура «круг + карточка» и мягкий выступ пройденного рисуются одним SVG-путём (app.js → pathShapes), текст и круг — поверх */
 .ds .pshape{position:absolute;left:0;top:0;z-index:1;overflow:visible;pointer-events:none}
-.ds .pshape .cur{fill:var(--subj-50);stroke:var(--subj-mid,var(--subj));stroke-width:2;filter:drop-shadow(0 8px 12px rgba(28,120,219,.22))}
+.ds .pshape .cur{fill:var(--subj-50);filter:drop-shadow(0 8px 12px rgba(28,120,219,.22))}
+.ds .pshape .curl{fill:none;stroke:var(--subj-mid,var(--subj));stroke-width:2;stroke-linecap:round}
 .ds .pshape .done{filter:drop-shadow(0 6px 10px rgba(90,60,30,.12))}
 .ds .path .pstep.has-shape .pcard{position:relative;z-index:2;background:none;border-color:transparent;box-shadow:none}
 .ds .pstep.has-shape .pnode{z-index:3}

@@ -303,6 +303,11 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .answer:has(> svg.dial) svg.dial{width:96px;max-width:96px;flex:none;margin:0}
 .ds .anst{font-family:var(--f-display);font-weight:800;font-size:1.25rem;letter-spacing:-.02em;text-align:left}
 .ds .anst span{display:block;font-family:var(--f-body);font-weight:500;font-size:1rem;letter-spacing:0;color:var(--ink-2)}
+/* ответ ребёнка над правильным: приглушённо, без зачёркивания — чтобы было с чем сравнить */
+.anwrap{display:flex;flex-direction:column;gap:6px;min-width:0;text-align:center}
+.ansy{margin:0;font-weight:600;font-size:1rem;color:var(--ink-2,#6b6b6b)}
+.ds .anwrap{text-align:left}
+.ds .ansy{font-family:var(--f-body);font-weight:500;color:var(--muted)}
 .ds .bar{border-color:var(--line);border-radius:var(--r-sm)}
 .ds .bar .fill{background:var(--brand-50)}
 .ds .bar.bad{border-color:var(--oops-line);border-style:dashed}

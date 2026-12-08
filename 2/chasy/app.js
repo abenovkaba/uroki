@@ -46,6 +46,8 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const h12=h=>{const x=h%12;return x===0?12:x};
 const fmt=(h,m)=>m?`${h} ч ${m} мин`:`${h} ч`;
+// неразрывный пробел между числом и единицей: «10 ч», «30 мин» не разрываются переносом
+const nb=t=>String(t).replace(/(\d) (?=(ч|мин|сек|сут|дн|дня|дней|нед|мес|год|года|лет|век|века|веков)(?![а-яё]))/gi,'$1\u00A0');
 const yrs=n=>n===1?'1 год':n<5?n+' года':n+' лет';
 const partWord=h=>{for(const p of D.partsOfDay){if(p.from<=p.to?(h>=p.from&&h<=p.to):(h>=p.from||h<=p.to))return p.word}return ''};
 const parseT=s=>{const[a,b]=String(s).split(':').map(Number);return{h:a,m:b||0}};
@@ -208,7 +210,7 @@ function whoAmpm(){
 }
 function spokenOf(h,m){const nx=h%12+1;return m<30?`${m} минут ${D.hourWords.gen[nx]}`:`без ${60-m} ${D.hourWords.nom[nx]}`}
 function spokenWhy(h,m){const nx=h%12+1,rec=fmt(h,m);
-  return m<30?`«${D.hourWords.gen[nx]}» — значит, ${h} ч уже прошло, а ${nx} ещё нет. Прошло ещё ${m} мин: ${rec}.`
+  return m<30?`«${D.hourWords.gen[nx]}» — ${h} ч прошло, ${nx} ещё нет. Значит, ${rec}.`
              :`До ${nx} ч осталось ${60-m} мин. В часе 60 минут: 60 − ${60-m} = ${m}. Это ${rec}.`}
 function spTime(){return{h:rnd(1,12),m:pick([5,10,15,20,25,35,40,45,50,55])}}
 function genSpoken(toRecord){
@@ -415,8 +417,11 @@ const discFor=id=>{
 function blob(cx,cy,R,x0,x1,a,r){
   const px=x0+a,D=(R+r)**2-(a+r)**2,fx=(D-cx*cx+px*px)/(2*(px-cx)),fy=Math.sqrt(Math.max(0,(R+r)**2-(fx-cx)**2));
   const t1x=cx+R*(fx-cx)/(R+r),t1y=R*fy/(R+r),t2x=px+a*(fx-px)/(a+r),t2y=a*fy/(a+r),big=t1x>cx?1:0,n=v=>+v.toFixed(2);
-  return`M${n(t2x)} ${n(cy-t2y)}A${n(a)} ${n(a)} 0 0 1 ${n(px)} ${n(cy-a)}L${n(x1-a)} ${n(cy-a)}A${n(a)} ${n(a)} 0 0 1 ${n(x1-a)} ${n(cy+a)}L${n(px)} ${n(cy+a)}`+
-    `A${n(a)} ${n(a)} 0 0 1 ${n(t2x)} ${n(cy+t2y)}A${r} ${r} 0 0 0 ${n(t1x)} ${n(cy+t1y)}A${n(R)} ${n(R)} 0 ${big} 1 ${n(t1x)} ${n(cy-t1y)}A${r} ${r} 0 0 0 ${n(t2x)} ${n(cy-t2y)}Z`;
+  const body=`A${n(a)} ${n(a)} 0 0 1 ${n(px)} ${n(cy-a)}L${n(x1-a)} ${n(cy-a)}A${n(a)} ${n(a)} 0 0 1 ${n(x1-a)} ${n(cy+a)}L${n(px)} ${n(cy+a)}`+
+    `A${n(a)} ${n(a)} 0 0 1 ${n(t2x)} ${n(cy+t2y)}A${r} ${r} 0 0 0 ${n(t1x)} ${n(cy+t1y)}`;
+  // fill — замкнутая фигура; line — рамка без дуги круга: начинается и кончается там, где изгибы касаются круга
+  return{fill:`M${n(t2x)} ${n(cy-t2y)}${body}A${n(R)} ${n(R)} 0 ${big} 1 ${n(t1x)} ${n(cy-t1y)}A${r} ${r} 0 0 0 ${n(t2x)} ${n(cy-t2y)}Z`,
+    line:`M${n(t1x)} ${n(cy-t1y)}A${r} ${r} 0 0 0 ${n(t2x)} ${n(cy-t2y)}${body}`};
 }
 // пересчёт по ширине строки: текущий — общая голубая заливка и синяя рамка; пройденный — белая таблетка с мягким выступом к кругу
 function pathShapes(){
@@ -425,14 +430,14 @@ function pathShapes(){
     if(!B.width)return;
     const cur=b.classList.contains('is-current'),cx=N.left-B.left+N.width/2,cy=C.top-B.top+C.height/2,xr=C.right-B.left;
     let d;
-    // круг и торец карточки почти касаются (перекрытие 8 px), широкие вогнутые изгибы радиусом 16 — плавная «талия», как в ref-home
-    if(cur){const R=N.width/2+6;d=blob(cx,cy,R,cx+R-8,xr-1,C.height/2-1,16)}
+    // дуга фигуры идёт по внешнему краю белого зазора (3 px) вокруг круга; круг без обводки, рамка — только у изгибов и карточки
+    if(cur){const R=N.width/2+3;d=blob(cx,cy,R,cx+R-8,xr-1,C.height/2-1,16)}
     else{const Rv=5;d=blob(C.left-B.left-1,cy,Rv,C.left-B.left,xr,C.height/2,6)}
     let svg=b.querySelector('.pshape');
     if(!svg){const id='pg-'+b.dataset.lv;
-      b.insertAdjacentHTML('afterbegin',`<svg class="pshape" aria-hidden="true" focusable="false">${cur?'<path class="cur"/>':`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#F6F0EB"/></linearGradient></defs><path class="done" fill="url(#${id})"/>`}</svg>`);
+      b.insertAdjacentHTML('afterbegin',`<svg class="pshape" aria-hidden="true" focusable="false">${cur?'<path class="cur"/><path class="curl"/>':`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#F6F0EB"/></linearGradient></defs><path class="done" fill="url(#${id})"/>`}</svg>`);
       svg=b.querySelector('.pshape');b.classList.add('has-shape')}
-    svg.setAttribute('width',B.width);svg.setAttribute('height',B.height);svg.setAttribute('viewBox',`0 0 ${B.width} ${B.height}`);svg.querySelector('path').setAttribute('d',d);
+    svg.setAttribute('width',B.width);svg.setAttribute('height',B.height);svg.setAttribute('viewBox',`0 0 ${B.width} ${B.height}`);svg.querySelector('path').setAttribute('d',d.fill);const l=svg.querySelector('.curl');if(l)l.setAttribute('d',d.line);
   });
 }
 let PATHRO=null;
@@ -492,7 +497,7 @@ function quitSheet(){
 function closeSheet(){U.stop();$('#sheet').innerHTML='';const r=$(RR);if(r&&CUR&&!CUR.checked){look(null);mood('idle')}}
 function sheet(html){$('#sheet').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
   $('#scrim').onclick=e=>{if(e.target.id==='scrim')closeSheet()}}
-function say(t){const m=$('#msg');if(m)m.textContent=t}
+function say(t){const m=$('#msg');if(m)m.textContent=nb(t)}
 
 /* ---------- перетаскивание стрелок ---------- */
 // st: {t,moved}; step 5 или 1 минута; минутная стрелка тянет за собой часовую
@@ -655,7 +660,7 @@ function learnDone(){
 const MONTHS=['янв.','февр.','март','апр.','май','июнь','июль','авг.','сент.','окт.','нояб.','дек.'],WEEK=['пн','вт','ср','чт','пт','сб','вс'];
 function drawLearn(){
   const sc=LN.list[LN.i],st=LN.st,b=$('#board'),id=LN.id,ring=sc.ring||(id==='a4'&&sc.act==='ring');
-  const msg=t=>{const m=$('#msg');if(m)m.textContent=t};
+  const msg=t=>{const m=$('#msg');if(m)m.textContent=nb(t)};
   const base=h=>h==null?12:h;
   const cheer=LN.done?' cheer':'';
   if(sc.act==='tap'){
@@ -922,7 +927,7 @@ function drawSub(){
   const vis=(it.kind==='read'||(it.vis&&it.vis.dial))?`<div class="dialwrap">${dial(Object.assign({h:it.h,m:it.m,ring:it.ring},it.vis&&it.vis.dial||{},{hl:extra.hl,arc:extra.arc,hi24:CUR.qok?extra.hi24:0}))}</div>`
     :`<p class="eqq big">${esc(Q.text||it.label||'')}</p>`;
   const ic=it.icon?`<div class="scene">${ICON[it.icon]}</div>`:'';
-  $('#board').innerHTML=`${ic}${vis}${notes}<div class="opts row">${Q.opts.map((o,i)=>`<button type="button" class="opt ${o.done?'ok':o.bad?'bad':''}" data-q="${i}" ${o.bad||CUR.qok?'disabled':''}>${esc(o.t)}</button>`).join('')}</div><p class="msg why" id="msg">${CUR.sayMsg?esc(CUR.sayMsg):''}</p>${CUR.qpic||''}`;
+  $('#board').innerHTML=`${ic}${vis}${notes}<div class="opts row">${Q.opts.map((o,i)=>`<button type="button" class="opt ${o.done?'ok':o.bad?'bad':''}" data-q="${i}" ${o.bad||CUR.qok?'disabled':''}>${esc(o.t)}</button>`).join('')}</div><p class="msg why" id="msg">${CUR.sayMsg?nb(esc(CUR.sayMsg)):''}</p>${CUR.qpic||''}`;
   $('#checkbar').hidden=true;tgHint();
 }
 function onBoard(e){
@@ -977,7 +982,7 @@ const digitsTo=m=>Array.from({length:Math.floor(m/5)},(_,i)=>(i+1)*5);
 function gradeRead(it,st){
   const H=+st.f[0],M=st.f[1]===''?0:+st.f[1],h=it.h,m=it.m,hh=h%12,nx=h%12+1,dls=[Math.floor(m/5)||12,Math.round(m/5)||12],dl=Math.round(m/5)||12;
   const okM=M===m,ok=it.need24?(okM&&H===it.H):(okM&&H>=0&&H<=23&&H%12===hh);
-  const R={ok,ans:dial({h,m,small:true,ring:it.ring,hl:'both'}),ansText:it.need24?fmt(it.H,m):fmt(h,m)};
+  const R={ok,ans:dial({h,m,small:true,ring:it.ring,hl:'both'}),ansText:it.need24?fmt(it.H,m):fmt(h,m),your:st.f[0]===''?'':fmt(H,M)};
   if(ok)return R;
   if(H%12!==hh&&dls.some(x=>x%12===H%12)&&(M===h||M===h*5%60)){
     R.err='swap';R.why=`Стрелки перепутаны. Короткая показывает часы: она у ${h}, это ${h} ч. Длинная показывает минуты: она на ${dl}, это ${m} мин.`;return R}
@@ -991,7 +996,7 @@ function gradeRead(it,st){
     R.err='digitmin';const d=Math.floor(m/5);
     R.why=m%5===0?`Каждая цифра — это 5 минут. Посчитаем: ${digitsTo(m).join(', ')}. Это ${m} мин.`:`Каждая цифра — это 5 минут. Посчитаем: ${digitsTo(m).join(', ')}, а потом ещё ${m-d*5} ${U.plural(m-d*5,'деление','деления','делений')}: ${m} мин.`;
     R.ans=dial({h,m,small:true,ring:it.ring,hl:'minute',arc:[0,m]});R.anim={count:m};return R}
-  R.why=H%12!==hh?`Часы показывает короткая стрелка. Она у ${h}: ${h} ч. Посмотри на часы: вот правильный ответ.`:readWhy(it,M);
+  R.why=H%12!==hh?`Короткая стрелка у ${h} — значит, ${h} ч. Посмотри на часы: вот правильный ответ.`:readWhy(it,M);
   return R;
 }
 function readWhy(it,M){const m=it.m,h=it.h,num=m===0?12:m/5;
@@ -999,7 +1004,7 @@ function readWhy(it,M){const m=it.m,h=it.h,num=m===0?12:m/5;
   const b=Math.floor(m/5),base=b*5;return`Длинная стрелка прошла ${b===0?12:b}: это ${base} мин и ещё ${m-base} ${U.plural(m-base,'деление','деления','делений')} — ${m} мин.`}
 function gradeSet(it,st){
   const t=st.t,H=Math.floor(t/60),M=t%60,h=it.h,m=it.m,want=(h%12)*60+m,ok=t===want,nx=h%12+1,dl=Math.round(m/5)||12;
-  const R={ok,ans:dial({h,m,small:true,ring:it.ring,hl:'both'}),ansText:fmt(it.show,m)};
+  const R={ok,ans:dial({h,m,small:true,ring:it.ring,hl:'both'}),ansText:fmt(it.show,m),your:fmt(H||12,M)};
   if(ok)return R;
   if(H===dl%12&&M===(h*5)%60&&!(H===h%12&&M===m)){R.err='swap';R.why=`Стрелки перепутаны. Короткая показывает часы: её место у ${h}. Длинная показывает минуты: её место на ${dl} (${m} мин).`;return R}
   if(M===m&&H===nx%12&&m>=30){R.err='nexthour';R.why=`Короткая стрелка стоит у ${nx}, а в ${fmt(h,m)} она ещё не дошла до ${nx}: она между ${h} и ${nx}, ближе к ${nx}.`;R.ans=dial({h,m,small:true,ring:it.ring,hl:'hour'});return R}
@@ -1009,7 +1014,7 @@ function gradeSet(it,st){
 }
 function gradeWrite(it,st){
   const H=+st.f[0],M=st.f[1]===''?0:+st.f[1],ok=H===it.H&&M===it.m;
-  const R={ok,ansText:fmt(it.H,it.m),ans:dial({h:it.h,m:it.m,small:true,ring:true,hi24:it.add?it.h:0,hl:'hour'})};
+  const R={ok,ansText:fmt(it.H,it.m),your:st.f[0]===''?'':fmt(H,M),ans:dial({h:it.h,m:it.m,small:true,ring:true,hi24:it.add?it.h:0,hl:'hour'})};
   if(ok)return R;
   if(M===it.m&&H===it.h&&it.add){R.err='ampm';R.why=`Днём часы считают дальше 12: ${it.h} + 12 = ${it.H}. Это число во внутреннем круге рядом с ${it.h}.`;return R}
   R.why=it.add?`${it.h} ч ${it.part}: ${it.h} + 12 = ${it.H}.`:`Утром часы показывают до 12 ч, поэтому ${it.h} ч.`;
@@ -1028,7 +1033,7 @@ function gradeChoice(it,st){
   const o=it.opts[st.sel],good=it.opts.find(x=>x.ok);let ansHtml='';
   const dv=it.vis&&it.vis.dial?it.vis.dial:it.ans?{h:it.ans.h,m:it.ans.m}:null;
   if(dv)ansHtml=dial(Object.assign({small:true,hl:'both'},dv,{hi24:o.err==='ampm'?it.hi24:0}));
-  const R={ok:o.ok,ans:ansHtml,ansText:good.t};
+  const R={ok:o.ok,ans:ansHtml,ansText:good.t,your:o.t};
   if(o.ok)return R;
   if(o.err){R.err=o.err;R.why=o.why||it.why;
     if(o.err==='nexthour'&&dv)R.ans=dial(Object.assign({small:true,hl:'hour'},dv));
@@ -1039,7 +1044,7 @@ function gradeChoice(it,st){
   return R;
 }
 function gradeNum(it,st){
-  const ok=it.fields.every((f,k)=>+st.f[k]===f.a),R={ok,why:it.why,ansText:it.parts[0]+' '+it.fields.map(f=>f.a+' '+f.u).join(' ')};
+  const ok=it.fields.every((f,k)=>+st.f[k]===f.a),R={ok,why:it.why,ansText:it.parts[0]+' '+it.fields.map(f=>f.a+' '+f.u).join(' '),your:it.parts[0]+' '+it.fields.map((f,k)=>(st.f[k]===''?'?':+st.f[k])+' '+f.u).join(' ')};
   if(ok)return R;
   const m=it.meta;let pic=null,units=false;
   if(m){const{c,a,b,N,dir}=m;units=dir==='up'?(+st.f[0]===Math.floor(N/c.bad)&&+st.f[1]===N%c.bad):(+st.f[0]===a*c.bad+b);if(units)pic=[c.big,c.small,c.k],R.why=`${fact(c)}, а не ${c.bad}. ${it.why}`}
@@ -1048,7 +1053,7 @@ function gradeNum(it,st){
   return R;
 }
 function gradeCmp(it,st){
-  const ok=st.sel===it.sign,R={ok,why:it.why,ansText:`${it.left} ${it.sign} ${it.right}`};
+  const ok=st.sel===it.sign,R={ok,why:it.why,ansText:`${it.left} ${it.sign} ${it.right}`,your:st.sel?`${it.left} ${st.sel} ${it.right}`:''};
   if(!ok&&st.sel===it.meta.badSign){const c=it.meta.c;R.err='units';R.why=`${fact(c)}, а не ${c.bad}: ${it.meta.cv}. ${it.meta.cmp}`.replace('мес.. ','мес. ');R.ans=unitPic(c.big,c.small,c.k)}
   return R;
 }
@@ -1087,9 +1092,9 @@ function check(){
   const again=tg&&!r.ok&&!reveal;
   look(null);mood(r.ok?'happy':'oops');{const hb=$('#help');if(hb)hb.classList.remove('nudge')}
   $('#checkin').innerHTML=`${verdict(r.ok,r.ok?(!tg&&CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):again?'Почти. Давай разберём':'Посмотри, как правильно')}
-   ${r.ok&&r.note?`<p class="why">${esc(r.note)}</p>`:''}
+   ${r.ok&&r.note?`<p class="why">${nb(esc(r.note))}</p>`:''}
    ${!tg&&r.ok&&CUR.helped?'<p class="why">Задание с подсказкой не идёт в зачёт. Следующее попробуй сам, и оно засчитается.</p>':''}
-   ${r.ok?'':`<div class="answer">${again?(r.ans||''):(r.ans||'')}${again?'':`<p class="anst"><span>Правильно:</span>${esc(r.ansText)}</p>`}${r.anim?'<p class="cnttxt" id="cnt"></p>':''}</div><p class="why">${esc(again||!r.ansText?(r.why||'Посмотри на часы: вот правильный ответ.'):(r.why||'').replace(/\s*Посмотри на часы: вот правильный ответ\.?$/,''))}</p>`}
+   ${r.ok?'':`<div class="answer">${again?(r.ans||''):(r.ans||'')}${again?'':`<div class="anwrap">${r.your?`<p class="ansy">Твой ответ: ${nb(esc(r.your))}</p>`:''}<p class="anst"><span>Правильно:</span>${nb(esc(r.ansText))}</p></div>`}${r.anim?'<p class="cnttxt" id="cnt"></p>':''}</div><p class="why">${nb(esc(again||!r.ansText?(r.why||'Посмотри на часы: вот правильный ответ.'):(r.why||'').replace(/\s*Посмотри на часы: вот правильный ответ\.?$/,'')))}</p>`}
    <button type="button" class="btn wide" id="next">${again?'Попробовать ещё раз':last?(tg?'К заданиям «Сам»':'Закончить'):'Дальше'}</button>`;
   if(r.anim)animCount(r.anim.count);
   $('#next').onclick=()=>{
