@@ -214,3 +214,113 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
   svg.dial .pring{opacity:.95}
   .btn.nextpulse{outline:3px solid var(--gold);outline-offset:3px}
 }
+
+/* ======================================================================================
+   Дизайн-система v1 (пилот). Токены и компоненты — shared/shell.css. Здесь только то, что нужно «Часам».
+   Цвет предмета (голубой) — только в карточке темы и шапке урока; внутри задания — цвета разметки:
+   короткая стрелка тёмная и толстая (--mk-hour), длинная синяя и тонкая (--mk-minute), подсветка янтарём (--mk-mark).
+   ====================================================================================== */
+.ds body{--c:var(--ink);--cd:var(--ink);--cbg:var(--surface-2)}
+.ds .sec{gap:14px}
+.ds .sechead h2{color:var(--ink)}
+.ds .pnode .nlbl{font-family:var(--f-display);font-weight:900;font-size:.95rem}
+
+/* этапы — маленькие чипы под шапкой: текущий белый с синим текстом и тонкой синей рамкой */
+.ds .stg{gap:6px;justify-content:center}
+.ds .stg span{flex:0 1 auto;display:inline-flex;align-items:center;gap:4px;background:none;color:var(--muted);font-weight:700;font-size:.85rem;padding:5px 12px;border-radius:999px;border:1.5px solid transparent}
+.ds .stg span svg{width:14px;height:14px}
+.ds .stg span.now{background:var(--surface);color:var(--math-lo);border-color:var(--sel)}
+.ds .stg span.done{background:none;color:var(--ink-2)}
+.ds .stg span.done svg{color:var(--ok)}
+.ds .buddy{display:flex;align-items:center;gap:12px}
+.ds .buddy .ruru{margin:-6px 0 -8px}
+.ds .buddy .qhead{flex:1;min-width:0}
+.ds .qhead{gap:10px}
+.ds .lvtag{background:var(--surface-2);color:var(--ink-2);font-weight:800;letter-spacing:.04em;text-transform:none;font-size:.8rem;border-radius:10px;padding:4px 10px}
+.ds .qtitle{font-family:var(--f-display);font-weight:900;font-size:1.6rem;line-height:1.15;letter-spacing:-.01em}
+.ds .qtitle.sm{font-size:1.3rem}
+.ds .qtitle b{color:var(--ink);background:var(--brand-50);box-shadow:inset 0 -3px 0 var(--brand);border-radius:6px;padding:0 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ds .speakbtn{border:0;box-shadow:var(--sh-1);background:var(--surface);min-height:44px;font-weight:800}
+.ds .speakbtn span{color:var(--ink-2)}
+.ds .board{padding:18px 14px;gap:14px}
+/* в заданиях — без белой карточки: циферблат прямо на фоне */
+.ds .inlesson .board{background:none;box-shadow:none;padding:4px 0 0}
+.ds .inlesson .board.cheer{box-shadow:none}
+.ds .inlesson .msg:not(.why){font-size:.9rem;font-weight:600;color:var(--muted)}
+.ds .board.cheer{box-shadow:0 0 0 3px var(--ok-line),var(--sh-1)}
+.ds .msg{color:var(--muted);font-weight:700}
+.ds .msg.why{color:var(--ink)}
+
+/* циферблат: мягкий объём, цвета разметки */
+.ds svg.dial{filter:drop-shadow(0 12px 16px rgba(28,100,180,.2))}
+.ds .answer svg.dial,.ds .fopt svg.dial{filter:drop-shadow(0 4px 6px rgba(28,100,180,.18))}
+.ds svg.dial text.num{font-family:var(--f-display);font-weight:700;font-size:19px;fill:#1B1F33}
+.ds svg.dial text.num24{font-family:var(--f-display);font-weight:700}
+
+/* окошки «__ ч __ мин» и панель цифр */
+/* окошки — как карточки ответа: объём, активное — синяя рамка и голубая заливка */
+.ds .tf{border:2px solid var(--line-2);border-radius:20px;background:var(--surface-2);font-family:var(--f-display);font-weight:800;box-shadow:none}
+.ds .tf.act{border-color:var(--sel);background:var(--sel-50);box-shadow:0 0 0 4px rgba(46,147,238,.14)}
+.ds .tfields .u{font-family:var(--f-display);font-weight:800}
+/* кнопки цифр — объёмные клавиши: светлый верх, тонкая полка и мягкая тень */
+.ds .keys{gap:8px}
+.ds .key{min-height:50px;border:0;border-radius:18px;color:var(--ink);font-family:var(--f-display);font-weight:800;font-size:1.4rem;
+  background:linear-gradient(180deg,#FFFFFF,#F7F2EE);box-shadow:inset 0 1px 0 #fff,0 3px 0 -1px #E2D8D0,0 8px 16px -10px rgba(90,60,30,.35)}
+.ds .key:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 -1px #E2D8D0}
+.ds .key.fn{background:linear-gradient(180deg,#F6F0EB,#EEE6DF)}
+.ds .checkbar .in{gap:10px}
+
+/* найди часы, знаки сравнения: как вариант ответа */
+.ds .fopt,.ds .sgn{position:relative;border:2px solid transparent;border-radius:24px;background:linear-gradient(180deg,#FFFFFF 40%,#F8F3EF);box-shadow:inset 0 1px 0 #fff,var(--sh-1)}
+.ds .fopt[aria-pressed="true"],.ds .sgn[aria-pressed="true"]{border-color:var(--sel);background:var(--sel-50);color:var(--ink);box-shadow:0 8px 20px -10px rgba(28,120,219,.45)}
+.ds .fopt.ok,.ds .sgn.ok{border-color:var(--ok-line);background:var(--ok-50);color:var(--ok);box-shadow:var(--sh-1)}
+.ds .fopt.bad,.ds .sgn.bad{border-color:var(--oops-line);border-style:dashed;background:var(--oops-50);color:var(--oops);box-shadow:none}
+.ds .cslot{border-color:var(--line-2)} .ds .cslot.on{border-color:var(--ink);color:var(--ink)}
+.ds .eqq{color:var(--ink);font-weight:900}
+.ds .cnttxt{color:var(--ink);font-weight:900}
+.ds .notes span{background:var(--ok-50);color:var(--ok)}
+/* правильный ответ в панели: часы слева, «Правильно: …» справа (как в эталоне) */
+.ds .answer{border-radius:24px;background:var(--surface-3);box-shadow:none;padding:10px 14px}
+.ds .answer:has(> svg.dial){flex-direction:row;justify-content:flex-start;gap:16px}
+.ds .answer:has(> svg.dial) svg.dial{width:96px;max-width:96px;flex:none;margin:0}
+.ds .anst{font-family:var(--f-display);font-weight:800;font-size:1.25rem;letter-spacing:-.02em;text-align:left}
+.ds .anst span{display:block;font-family:var(--f-body);font-weight:500;font-size:1rem;letter-spacing:0;color:var(--ink-2)}
+/* ответ ребёнка над правильным: приглушённо, без зачёркивания — чтобы было с чем сравнить */
+.anwrap{display:flex;flex-direction:column;gap:6px;min-width:0;text-align:center}
+.ansy{margin:0;font-weight:600;font-size:1rem;color:var(--ink-2,#6b6b6b)}
+.ds .anwrap{text-align:left}
+.ds .ansy{font-family:var(--f-body);font-weight:500;color:var(--muted)}
+.ds .bar{border-color:var(--line);border-radius:var(--r-sm)}
+.ds .bar .fill{background:var(--brand-50)}
+.ds .bar.bad{border-color:var(--oops-line);border-style:dashed}
+.ds .tile2{border-color:var(--line)}
+
+/* подсказка */
+.ds .exbox{border:0;background:var(--surface);box-shadow:var(--sh-1);border-radius:var(--r-lg)}
+.ds .lbl{letter-spacing:.04em}
+
+
+/* памятка, учитель */
+.ds .memo b{color:var(--ink)}
+.ds details.tblock{border:0;box-shadow:var(--sh-1);border-radius:var(--r-md)}
+.ds .note{background:var(--brand-50)}
+.ds .tlist{color:var(--ink-2)}
+/* круг 1: компактнее шапка урока, чтобы окошки ответа не уходили под панель цифр */
+.ds .stg span{padding:4px 6px;font-size:.8rem;border-radius:10px}
+.ds .inlesson .wrap{gap:14px}
+.ds .buddy .ruru{margin:-8px 0 -12px}
+@media (max-height:880px){.ds .inlesson svg.dial{max-width:168px}.ds .inlesson svg.dial.drag{max-width:240px}}
+@media (max-height:760px){.ds .inlesson svg.dial{max-width:124px}.ds .inlesson .wrap{gap:10px}.ds .qtitle{font-size:1.4rem}.ds .board{padding:14px 12px;gap:10px}}
+/* задания с вариантами (без панели цифр): места больше — циферблат крупнее, ближе к эталону */
+.ds .inlesson .board:has(> .opts) > .dialwrap svg.dial{max-width:236px}
+@media (max-height:760px){.ds .inlesson .board:has(> .opts) > .dialwrap svg.dial{max-width:196px}}
+
+/* ошибка: Руру (oops) слева от заголовка панели вместо лампочки */
+.ds .checkbar .why{font-size:1rem;line-height:1.35}
+
+/* кнопка «Сбросить» под циферблатом: место занято всегда, видна только когда стрелки сдвинуты */
+.dreset{display:flex;justify-content:center;margin-top:6px;min-height:48px}
+.dreset .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;padding:0 20px;font-size:1rem}
+.dreset:not(.on) .btn{visibility:hidden}
+/* низкие экраны (320×568): циферблат меньше, чтобы «Сбросить» не уходила под панель «Проверить» */
+@media (max-height:620px){.ds .inlesson svg.dial.drag{max-width:172px}.ds .dreset{margin-top:0}}

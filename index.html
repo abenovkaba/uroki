@@ -1,40 +1,36 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="ds">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Уроки</title>
 <meta name="description" content="Тренажёры по школьным темам для начальной школы">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;600;700;800&display=swap">
+<meta name="theme-color" content="#FAF5F1">
+<link rel="icon" type="image/svg+xml" href="shared/brand/ruru-b-small-bw.svg">
+<link rel="icon" type="image/svg+xml" href="shared/brand/ruru-b-small-wb.svg" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="shared/fonts/montserrat-cyr-lat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="shared/fonts/onest-cyr-lat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="shared/shell.css">
 <script src="shared/config.js"></script>
 <script src="shared/shell.js"></script>
 </head>
 <body class="notabs">
-<main class="wrap">
-  <header class="hello">
-    <span class="eyebrow">Тренажёры для начальной школы</span>
-    <h1>Уроки</h1>
-  </header>
-  <div id="name"></div>
-  <div id="stats"></div>
-  <div class="mascotline" id="greet"></div>
-  <section class="grades" aria-label="Классы">
-    <a class="tilelink off" aria-disabled="true"><span class="num">1</span><span class="tx"><b>1 класс</b><span class="small">скоро</span></span></a>
-    <a class="tilelink" id="g2" href="2/"><span class="num">2</span><span class="tx"><b>2 класс</b><span class="small muted">Русский язык</span></span></a>
-    <a class="tilelink off" aria-disabled="true"><span class="num">3</span><span class="tx"><b>3 класс</b><span class="small">скоро</span></span></a>
-    <a class="tilelink off" aria-disabled="true"><span class="num">4</span><span class="tx"><b>4 класс</b><span class="small">скоро</span></span></a>
-  </section>
-  <p class="small muted">Тренажёр помогает понять, что задали в школе. Решаешь ты сам.</p>
-</main>
+<main class="wrap" id="app"></main>
 <script>
 (function(){
+  const {$,esc}=U;
   function draw(){
-    U.$('#greet').innerHTML=U.mascot('happy')+`<div class="bubble">${U.hello()} Выбери свой класс.</div>`;
-    U.$('#stats').innerHTML=U.totalStars()||U.streak()?U.statsBar():'';
+    $('#app').innerHTML=`
+    ${U.topbar('<span class="brand">Уроки</span>',U.totalStars()||U.streak()?U.chips(null):'')}
+    ${U.greet({text:'Выбери свой класс.'})}
+    <section class="grades" aria-label="Классы" style="display:flex;flex-direction:column;gap:12px">
+      ${U.topicCard({subj:'grade',icon:U.I.book,sub:'Русский язык, математика',title:'2 класс',h:'h2',href:U.link('2/'),attrs:' id="g2"',extra:'<span class="t-num" aria-hidden="true">2</span>'})}
+      <div class="soon"><span aria-disabled="true"><b>1 класс</b>скоро</span><span aria-disabled="true"><b>3 класс</b>скоро</span><span aria-disabled="true"><b>4 класс</b>скоро</span></div>
+    </section>
+    <p class="foot">Тренажёры для начальной школы. Тренажёр помогает понять, что задали в школе. Решаешь ты сам.</p>`;
+    U.greetBind({text:'Выбери свой класс.'},draw);
   }
-  U.nameUI(U.$('#name'),draw);draw();
-  U.$('#g2').href=U.link('2/');
+  draw();
   U.initGC();
 })();
 </script>
