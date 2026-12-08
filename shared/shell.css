@@ -209,7 +209,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 /* цвет предмета для шапки и карточки темы */
 .ds .s-ma{--subj-mid:var(--math-mid);--subj:var(--math);--subj-hi:var(--math-hi);--subj-lo:var(--math-lo);--subj-50:var(--math-50);--on-subj:#fff;--subj-rgb:28,120,219}
 .ds .s-ru{--subj-mid:#E0634A;--subj:var(--rus);--subj-hi:var(--rus-hi);--subj-lo:var(--rus-lo);--subj-50:var(--rus-50);--on-subj:#fff;--subj-rgb:201,74,51}
-.ds .s-kz{--subj:var(--kaz);--subj-hi:var(--kaz-hi);--subj-lo:var(--kaz-lo);--subj-50:var(--kaz-50);--on-subj:var(--ink)}
+.ds .s-kz{--subj-mid:var(--kaz-hi);--subj:var(--kaz);--subj-hi:var(--kaz-hi);--subj-lo:var(--kaz-lo);--subj-50:var(--kaz-50);--on-subj:var(--ink);--subj-rgb:126,166,30}
 .ds .s-wo{--subj:var(--world);--subj-hi:var(--world-hi);--subj-lo:var(--world-lo);--subj-50:var(--world-50);--on-subj:#fff}
 
 .ds body{font-family:var(--f-body);font-weight:500;font-size:1.0625rem;line-height:1.5;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
