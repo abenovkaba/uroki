@@ -158,7 +158,8 @@ const FACE={
   idle:'<g class="eye"><line x1="39" y1="31" x2="39" y2="55"/><line x1="96" y1="31" x2="96" y2="55"/></g>',
   happy:'<path d="M25 39 Q39 21 53 39"/><path d="M82 39 Q96 21 110 39"/><path d="M57 58 Q67.5 72 78 58"/>',
   thinking:'<g class="eye"><line x1="52" y1="20" x2="52" y2="33"/><line x1="104" y1="20" x2="104" y2="33"/></g><path d="M60 64 L75 64"/>',
-  oops:'<path d="M29 28 L46 39 L29 50"/><path d="M106 28 L89 39 L106 50"/><path d="M50 66 Q55 59 60 66 T70 66 T80 66"/>',
+  // «ой»: мягкое удивление — два круглых глаза и маленький круглый рот (как в ref-error), без сердитых «><»
+  oops:'<ellipse class="dot" cx="45" cy="38" rx="9" ry="11.5"/><ellipse class="dot" cx="90" cy="38" rx="9" ry="11.5"/><ellipse class="dot" cx="67.5" cy="70" rx="6.5" ry="7.5"/>',
   surprised:'<ellipse cx="39" cy="40" rx="7" ry="12"/><ellipse cx="96" cy="40" rx="7" ry="12"/><ellipse cx="67.5" cy="68" rx="6.5" ry="7.5"/>'
 };
 const MOODS=Object.keys(FACE);
@@ -180,7 +181,9 @@ function poseHTML(name,size,on){
 }
 /* Лучи радости вокруг Руру (итог): штрихи по кругу в координатах корпуса 100×104 (центр 50, 52), как в эталоне */
 const RAYS=[[-162,60,71],[-128,60,70],[-52,60,70],[-18,62,73],[18,62,73],[162,62,73],[198,62,73],[52,62,71]];
-const raysSVG=()=>`<svg class="ruru__rays" viewBox="0 0 100 104.2" aria-hidden="true">${RAYS.map(([a,r0,r1])=>{const t=a*Math.PI/180,f=(r,c,s)=>(c+r*s).toFixed(1);return`<line x1="${f(r0,50,Math.cos(t))}" y1="${f(r0,52.1,Math.sin(t))}" x2="${f(r1,50,Math.cos(t))}" y2="${f(r1,52.1,Math.sin(t))}"/>`}).join('')}</svg>`;
+/* лучи — объёмные «таблетки»: градиент от светло-жёлтого (у Руру) к янтарному, мягкое свечение; мерцают по очереди */
+let RAYN=0;
+const raysSVG=()=>{const g='rg'+(++RAYN);return`<svg class="ruru__rays" viewBox="0 0 100 104.2" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE39A"/><stop offset=".55" stop-color="#FFC43D"/><stop offset="1" stop-color="#FDA617"/></linearGradient></defs>${RAYS.map(([a,r0,r1],i)=>{const t=a*Math.PI/180,rm=(r0+r1)/2,cx=(50+rm*Math.cos(t)).toFixed(2),cy=(52.1+rm*Math.sin(t)).toFixed(2),L=r1-r0+4.4;return`<rect class="ray" style="--i:${i}" x="${(-L/2).toFixed(2)}" y="-2.2" width="${L.toFixed(2)}" height="4.4" rx="2.2" fill="url(#${g})" transform="translate(${cx} ${cy}) rotate(${a})"/>`}).join('')}</svg>`};
 function ruru(o){
   o=o||{};const size=['sm','md','lg'].includes(o.size)?o.size:'sm',mood=MOODS.includes(o.mood)?o.mood:'idle';
   return`<div class="ruru ruru--${size}" data-mood="${mood}" data-pose="front" data-size="${size}"${o.id?` id="${o.id}"`:''} aria-hidden="true">`+

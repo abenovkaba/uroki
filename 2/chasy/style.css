@@ -320,7 +320,7 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .finish h1{font-size:2rem;letter-spacing:-.035em}
 .ds .finish .tiles{margin-top:2px}
 .ds .finish .tile{border:0;border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1);padding:14px 4px 12px;gap:2px;align-items:center}
-.ds .finish .tile svg{width:28px;height:28px;margin-bottom:4px}
+.ds .finish .tile svg{width:36px;height:36px;margin-bottom:2px}
 .ds .finish .tile .b{padding:0;font-family:var(--f-display);font-weight:800;font-size:1.35rem;color:var(--ink)}
 .ds .finish .tile .h{background:none;padding:0;color:var(--muted);font-size:.85rem;font-weight:600;letter-spacing:0;text-transform:none}
 .ds .finish .f-open{color:var(--ink)}
@@ -352,5 +352,7 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 @media (max-height:760px){.ds .inlesson .board:has(> .opts) > .dialwrap svg.dial{max-width:196px}}
 
 /* ошибка: Руру (oops) слева от заголовка панели вместо лампочки */
-.ds .verdict.is-oops .ruru{--w:84px;flex:none;margin:-14px -4px -26px -6px}
+/* Руру целиком внутри панели: без отрицательного отступа сверху (раньше макушку срезал край прокручиваемой панели) */
+.ds .verdict.is-oops .ruru{--w:84px;flex:none;margin:2px -4px -20px -6px}
+.ds .greet .ruru::before{opacity:.65}
 .ds .checkbar .why{font-size:1rem;line-height:1.35}

@@ -233,6 +233,10 @@ function spokenSet(){const t=spTime();return Object.assign(setItem('a5',t,{title
 
 /* ---------- единицы времени (Б) ---------- */
 const CONV=[{big:'сут',small:'ч',k:24,bad:10},{big:'год',small:'мес.',k:12,bad:10},{big:'нед.',small:'сут',k:7,bad:10},{big:'ч',small:'мин',k:60,bad:100}];
+// «В 1 году 12 мес.» (предложный падеж только у «год»)
+// точка после сокращения («мес.») не удваивается: «12 мес..» → «12 мес.»
+const dd=t=>t.replace(/\.\.(?!\.)/g,'.');
+const fact=c=>`В 1 ${c.big==='год'?'году':c.big} ${c.k} ${c.small}`;
 const bigStr=(c,a)=>c.big==='год'?yrs(a):`${a} ${c.big}`;
 const fieldU=c=>c.big==='год'?'год(а)':c.big;
 function genConvert(i){
@@ -244,7 +248,7 @@ function genConvert(i){
   else{do{N=c.k===60?rnd(61,99):c.k===24?rnd(25,99):c.k===12?rnd(13,47):rnd(8,34)}while(N%c.k===0);a=Math.floor(N/c.k);b=N%c.k;
     parts=[`${N} ${c.small} =`];fields=[F(fieldU(c),a),F(c.small,b)];why=`1 ${c.big} = ${c.k} ${c.small}. ${a>1?Array(a).fill(c.k).join(' + ')+' = '+a*c.k+'. ':''}${N} − ${a*c.k} = ${b}. Ответ: ${c.big==='год'?yrs(a):a+' '+c.big} ${b} ${c.small}.`}
   const label=parts[0]+' '+fields.map(f=>f.a+' '+f.u).join(' ');
-  return{kind:'num',lv:'b2',key:`${c.big}${t}${N}`,title:'Переведи и запиши ответ',parts,fields,why,label,meta:{c,a,b,N,dir:t}};
+  return{kind:'num',lv:'b2',key:`${c.big}${t}${N}`,title:'Переведи и запиши ответ',parts,fields,why:dd(why),label,meta:{c,a,b,N,dir:t}};
 }
 function convText(it){const{c,a,b,N,dir}=it.meta;return dir==='up'?`${c.big==='год'?yrs(a):a+' '+c.big}${b?' '+b+' '+c.small:''}`:`${N} ${c.small}`}
 function convWrong(it){ // ответ с ошибкой «ошибся в числе единиц»: считает по неверному правилу
@@ -258,12 +262,12 @@ function convClaim(it){ // «Дана: 2 сут = 48 ч» / «Ерлан: 2 су
 }
 function whoConv(i){
   const it=genConvert(i),cl=convClaim(it),c=it.meta.c;
-  return whoItem('b2',`Сколько будет: <b>${esc(cl.left)}</b>?`,null,[{t:`${cl.left} = ${cl.good}`},{t:`${cl.left} = ${cl.bad}`,err:'units',why:`В 1 ${c.big} ${c.k} ${c.small}, а не ${c.bad}.`,pic:[c.big,c.small,c.k]}],'cv'+it.key,it.label,it.why);
+  return whoItem('b2',`Сколько будет: <b>${esc(cl.left)}</b>?`,null,[{t:`${cl.left} = ${cl.good}`},{t:`${cl.left} = ${cl.bad}`,err:'units',why:`${fact(c)}, а не ${c.bad}.`,pic:[c.big,c.small,c.k]}],'cv'+it.key,it.label,it.why);
 }
 function choiceConv(i){
   const it=genConvert(i),cl=convClaim(it),c=it.meta.c;
   const off=it.meta.dir==='up'?`${it.meta.a+1} ${c.big} ${it.meta.b} ${c.small}`:`${it.meta.N+c.k} ${c.small}`;
-  const opts=shuffle([{t:cl.good,ok:true},{t:cl.bad,ok:false,err:'units',why:`В 1 ${c.big} ${c.k} ${c.small}, а не ${c.bad}.`,pic:[c.big,c.small,c.k]},{t:off,ok:false}]);
+  const opts=shuffle([{t:cl.good,ok:true},{t:cl.bad,ok:false,err:'units',why:`${fact(c)}, а не ${c.bad}.`,pic:[c.big,c.small,c.k]},{t:off,ok:false}]);
   return{kind:'choice',lv:'b2',key:'cc'+it.key,title:`Выбери верный ответ: <b>${esc(cl.left)}</b> = …`,opts,why:it.why,label:it.label,meta:it.meta};
 }
 function genCompare(sign){
@@ -277,28 +281,29 @@ function genCompare(sign){
   const lv=rnd(big[0],big[1]),d=rnd(1,Math.min(9,lv-1));
   let rv=sign==='='?lv:sign==='<'?lv+d:lv-d;if(rv>99){rv=lv-d;sign='>'}
   const L=mk(lv),R=`${rv} ${unit}`;if(L===R)return genCompare(sign);
-  const conv={h:'В 1 сут 24 ч',min:'В 1 ч 60 мин',mon:'В 1 году 12 мес.',day:'В 1 нед. 7 сут'}[fam];
   let left=L,right=R,a=lv,b=rv;if(Math.random()<.4){left=R;right=L;a=rv;b=lv}
   const s=a<b?'<':a>b?'>':'=';
   // знак, который получится, если считать по неверному правилу (например, 1 ч = 100 мин)
   const lbad=Math.floor(lv/c.k)*c.bad+lv%c.k,lb=left===L?lbad:rv,rb=left===L?rv:lbad;
   const badSign=lb<rb?'<':lb>rb?'>':'=';
-  const why=`${conv}. ${L} = ${lv} ${unit}. Сравниваем ${a} ${unit} и ${b} ${unit}: ${left} ${s} ${right}.`;
-  return{kind:'cmp',lv:'b3',key:left+'|'+right,title:'Сравни и поставь знак &gt;, &lt; или =',left,right,a,b,sign:s,why,label:`${left} * ${right}`,meta:{fam,c,unit,lv,rv,badSign,lbad,L,R,leftIsL:left===L}};
+  // разбор — две короткие фразы: перевод и сравнение в одних единицах (точка после «мес.» не удваивается)
+  const dot=x=>x.endsWith('.')?x:x+'.',cv=`${L} = ${lv} ${unit}`,cmp=dot(`${a} ${unit} ${s} ${b} ${unit}`);
+  const why=`${dot(cv)} Сравниваем: ${cmp}`;
+  return{kind:'cmp',lv:'b3',key:left+'|'+right,title:'Сравни и поставь знак &gt;, &lt; или =',left,right,a,b,sign:s,why,label:`${left} * ${right}`,meta:{fam,c,unit,lv,rv,badSign,lbad,L,R,leftIsL:left===L,cv,cmp}};
 }
 function whoCmp(){
   let it,g=0;do{it=genCompare(pick(['<','>']))}while((it.sign==='='||it.meta.badSign===it.sign)&&++g<60);
   const bs=it.meta.badSign!==it.sign?it.meta.badSign:(it.sign==='<'?'>':'<'),word=s=>s==='<'?'меньше':s==='>'?'больше':'равно';
-  const bad={t:`«${it.left}» ${word(bs)}, чем «${it.right}»`,err:it.meta.badSign===bs?'units':null,why:`Переведи в одни единицы: ${it.meta.L} = ${it.meta.lv} ${it.meta.unit}. ${it.why.split('. ').slice(-1)[0]}`};
+  const bad={t:`«${it.left}» ${word(bs)}, чем «${it.right}»`,err:it.meta.badSign===bs?'units':null,why:`Переведи в одни единицы: ${it.meta.cv}. ${it.meta.cmp}`.replace('мес.. ','мес. ')};
   const [n1,n2]=kids(),good={t:`«${it.left}» ${word(it.sign)}, чем «${it.right}»`};
   const opts=shuffle([{t:`${n1}: ${good.t}`,ok:true},{t:`${n2}: ${bad.t}`,ok:false,err:bad.err,why:bad.why}]);
-  return{kind:'choice',who:true,lv:'b3',key:'wc'+it.key,title:`<b>Кто прав?</b> Сравни: ${esc(it.left)} и ${esc(it.right)}.`,opts,why:it.why,label:it.label,meta:it.meta};
+  return{kind:'choice',who:true,lv:'b3',key:'wc'+it.key,title:dd(`<b>Кто прав?</b> Сравни: ${esc(it.left)} и ${esc(it.right)}.`),opts,why:it.why,label:it.label,meta:it.meta};
 }
 function choiceCmp(){
   let it,g=0;do{it=genCompare(pick(['<','>']))}while((it.sign==='='||it.meta.badSign===it.sign)&&++g<60);
   const bigger=it.sign==='>'?it.left:it.right,small=it.sign==='>'?it.right:it.left;
   const bs=it.meta.badSign,badPick=bs==='>'?it.left:bs==='<'?it.right:null;
-  const opts=shuffle([{t:bigger,ok:true},{t:small,ok:false,err:badPick===small?'units':null,why:`Переведи в одни единицы. ${it.why.split('. ').slice(0,2).join('. ')}.`}]);
+  const opts=shuffle([{t:bigger,ok:true},{t:small,ok:false,err:badPick===small?'units':null,why:`Переведи в одни единицы: ${it.meta.cv}. ${it.meta.cmp}`.replace('мес.. ','мес. ')}]);
   return{kind:'choice',lv:'b3',key:'bc'+it.key,title:`Что больше: <b>${esc(it.left)}</b> или <b>${esc(it.right)}</b>?`,opts,why:it.why,label:it.label,meta:it.meta};
 }
 const B1EQ=()=>D.b1items.filter(x=>/^(.+) = … (.+)$/.test(x.q));
@@ -404,6 +409,33 @@ const discFor=id=>{
   if(L)return dial(Object.assign({small:true},L));
   return`<span class="disctx">${{b1:'24 ч',b2:'ч → мин',b3:'&gt; &lt; ='}[id]}</span>`;
 };
+/* Фигура текущего уровня: круг и карточка сливаются как две капли — один SVG-путь:
+   дуга круга (cx,cy,R) + вогнутые скругления радиуса r + скруглённая «таблетка» x0…x1 высотой 2a.
+   Центр скругления — точка на расстоянии R+r от центра круга и a+r от центра левого торца таблетки. */
+function blob(cx,cy,R,x0,x1,a,r){
+  const px=x0+a,D=(R+r)**2-(a+r)**2,fx=(D-cx*cx+px*px)/(2*(px-cx)),fy=Math.sqrt(Math.max(0,(R+r)**2-(fx-cx)**2));
+  const t1x=cx+R*(fx-cx)/(R+r),t1y=R*fy/(R+r),t2x=px+a*(fx-px)/(a+r),t2y=a*fy/(a+r),big=t1x>cx?1:0,n=v=>+v.toFixed(2);
+  return`M${n(t2x)} ${n(cy-t2y)}A${n(a)} ${n(a)} 0 0 1 ${n(px)} ${n(cy-a)}L${n(x1-a)} ${n(cy-a)}A${n(a)} ${n(a)} 0 0 1 ${n(x1-a)} ${n(cy+a)}L${n(px)} ${n(cy+a)}`+
+    `A${n(a)} ${n(a)} 0 0 1 ${n(t2x)} ${n(cy+t2y)}A${r} ${r} 0 0 0 ${n(t1x)} ${n(cy+t1y)}A${n(R)} ${n(R)} 0 ${big} 1 ${n(t1x)} ${n(cy-t1y)}A${r} ${r} 0 0 0 ${n(t2x)} ${n(cy-t2y)}Z`;
+}
+// пересчёт по ширине строки: текущий — общая голубая заливка и синяя рамка; пройденный — белая таблетка с мягким выступом к кругу
+function pathShapes(){
+  app().querySelectorAll('.pstep.is-current,.pstep.is-done').forEach(b=>{
+    const B=b.getBoundingClientRect(),N=b.querySelector('.pnode').getBoundingClientRect(),C=b.querySelector('.pcard').getBoundingClientRect();
+    if(!B.width)return;
+    const cur=b.classList.contains('is-current'),cx=N.left-B.left+N.width/2,cy=C.top-B.top+C.height/2,xr=C.right-B.left;
+    let d;
+    // круг и торец карточки почти касаются (перекрытие 8 px), широкие вогнутые изгибы радиусом 16 — плавная «талия», как в ref-home
+    if(cur){const R=N.width/2+6;d=blob(cx,cy,R,cx+R-8,xr-1,C.height/2-1,16)}
+    else{const Rv=5;d=blob(C.left-B.left-1,cy,Rv,C.left-B.left,xr,C.height/2,6)}
+    let svg=b.querySelector('.pshape');
+    if(!svg){const id='pg-'+b.dataset.lv;
+      b.insertAdjacentHTML('afterbegin',`<svg class="pshape" aria-hidden="true" focusable="false">${cur?'<path class="cur"/>':`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#F6F0EB"/></linearGradient></defs><path class="done" fill="url(#${id})"/>`}</svg>`);
+      svg=b.querySelector('.pshape');b.classList.add('has-shape')}
+    svg.setAttribute('width',B.width);svg.setAttribute('height',B.height);svg.setAttribute('viewBox',`0 0 ${B.width} ${B.height}`);svg.querySelector('path').setAttribute('d',d);
+  });
+}
+let PATHRO=null;
 function renderLevels(){
   const st=U.streak(TOPIC.id),on=U.activeToday(TOPIC.id),all=allLevels(),nDone=all.filter(id=>lvState(id).done).length;
   // раздел по умолчанию — тот, где есть текущий (открытый, не пройденный) уровень
@@ -426,6 +458,7 @@ function renderLevels(){
   </div>
   <p class="small muted">Оба раздела можно проходить в любом порядке. Тренажёр объясняет, что нужно сделать. Решаешь ты сам.</p>`;
   bindGreet();
+  pathShapes();if(window.ResizeObserver){if(PATHRO)PATHRO.disconnect();PATHRO=new ResizeObserver(()=>pathShapes());PATHRO.observe($('.path'))}
   app().querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{SEC=+b.dataset.sec;renderLevels()});
   let tipT=0;
   const hideTip=()=>{clearTimeout(tipT);app().querySelectorAll('.ptip').forEach(t=>t.remove())};
@@ -794,10 +827,10 @@ function tgB2(){
     const i=out.length,it=genConvert(g);if(seen.has(it.key))continue;seen.add(it.key);
     const{c,a,b,N,dir}=it.meta,S=[];it.stepText=it.label;
     if(i<2)S.push({q:`Сколько ${c.small} в 1 ${c.big}?`,text:it.parts[0],sum:`1 ${c.big} = ${c.k} ${c.small}`,
-      opts:ops(c.k,[[c.bad,`В 1 ${c.big} ${c.k} ${c.small}, а не ${c.bad}.`,'units',[c.big,c.small,c.k]],[c.k===24?12:c.k+(c.k===60?10:1),`Вспомни: 1 ${c.big} = ${c.k} ${c.small}.`]])});
+      opts:ops(c.k,[[c.bad,`${fact(c)}, а не ${c.bad}.`,'units',[c.big,c.small,c.k]],[c.k===24?12:c.k+(c.k===60?10:1),`Вспомни: 1 ${c.big} = ${c.k} ${c.small}`.replace(/([^.])$/,'$1.')]])});
     if(dir!=='up'&&a>1)S.push({q:`Сколько ${c.small} в ${bigStr(c,a)}?`,text:it.parts[0],sum:`${bigStr(c,a)} = ${a*c.k} ${c.small}`,
-      opts:ops(a*c.k,[[a*c.bad,`В 1 ${c.big} ${c.k} ${c.small}, а не ${c.bad}.`,'units',[c.big,c.small,c.k]],[a*c.k+c.k,`Посчитай: ${Array(Math.min(a,4)).fill(c.k).join(' + ')}${a>4?' …':''}.`]])});
-    if(dir==='up')S.push({q:`Сколько целых ${BIGGEN[c.big]||c.big} поместится в ${N} ${c.small}? В 1 ${c.big} ${c.k} ${c.small}.`,text:it.parts[0],sum:`Целых: ${a}`,
+      opts:ops(a*c.k,[[a*c.bad,`${fact(c)}, а не ${c.bad}.`,'units',[c.big,c.small,c.k]],[a*c.k+c.k,`Посчитай: ${Array(Math.min(a,4)).fill(c.k).join(' + ')}${a>4?' …':''}.`]])});
+    if(dir==='up')S.push({q:`Сколько целых ${BIGGEN[c.big]||c.big} поместится в ${N} ${c.small}? ${dd(fact(c)+'.')}`,text:it.parts[0],sum:`Целых: ${a}`,
       opts:ops(a,[[a+1,`${a+1} · ${c.k} = ${(a+1)*c.k}, а это больше, чем ${N}.`],[Math.max(0,a-1),`Можно взять больше: ${a} · ${c.k} = ${a*c.k}, и это не больше ${N}.`]])});
     it.steps=S;out.push(it);
   }
@@ -809,9 +842,9 @@ function tgB3(){
     const i=out.length,it=genCompare(['<','>','=','<'][i]);if(seen.has(it.key))continue;seen.add(it.key);
     const m=it.meta,c=m.c,S=[];it.stepText=`${it.left} ? ${it.right}`;
     if(i<2)S.push({q:`Сколько ${c.small} в 1 ${c.big}?`,text:it.stepText,sum:`1 ${c.big} = ${c.k} ${c.small}`,
-      opts:ops(c.k,[[c.bad,`В 1 ${c.big} ${c.k} ${c.small}, а не ${c.bad}.`,'units',[c.big,c.small,c.k]],[c.k===24?12:c.k+(c.k===60?10:1),`Вспомни: 1 ${c.big} = ${c.k} ${c.small}.`]])});
+      opts:ops(c.k,[[c.bad,`${fact(c)}, а не ${c.bad}.`,'units',[c.big,c.small,c.k]],[c.k===24?12:c.k+(c.k===60?10:1),`Вспомни: 1 ${c.big} = ${c.k} ${c.small}`.replace(/([^.])$/,'$1.')]])});
     S.push({q:`Сколько всего ${m.unit} в «${m.L}»?`,text:it.stepText,sum:`${m.L} = ${m.lv} ${m.unit}`,
-      opts:ops(m.lv,[[m.lbad,`В 1 ${c.big} ${c.k} ${c.small}, а не ${c.bad}.`,'units',[c.big,c.small,c.k]],[m.lv+c.k,`Посчитай внимательно.`]])});
+      opts:ops(m.lv,[[m.lbad,`${fact(c)}, а не ${c.bad}.`,'units',[c.big,c.small,c.k]],[m.lv+c.k,`Посчитай внимательно.`]])});
     it.steps=S;out.push(it);
   }
   return out;
@@ -986,9 +1019,9 @@ function gradeFind(it,st){
   const o=it.opts[st.sel],good=it.opts.find(x=>x.ok),R={ok:o.ok,ans:dial({h:good.h,m:good.m,small:true,ring:it.ring,hl:'both'}),ansText:`${it.label} — ${fmt(good.h,good.m)}`};
   if(o.ok)return R;
   const h=it.h,m=it.m,nx=h%12+1;
-  if(o.err==='swap'){R.err='swap';R.why=`Стрелки перепутаны. Короткая показывает часы, длинная — минуты. Часы, которые ты выбрал, показывают ${fmt(o.h,o.m)}.`}
-  else if(o.err==='nexthour'){R.err='nexthour';R.why=`Эти часы показывают ${fmt(o.h,o.m)}. Нужны ${fmt(h,m)}: короткая стрелка ещё не дошла до ${nx}.`;R.ans=dial({h,m,small:true,hl:'hour'})}
-  else R.why=`Ты выбрал часы, которые показывают ${fmt(o.h,o.m)}. Нужные часы показывают ${fmt(good.h,good.m)}. Посмотри на них внимательно.`;
+  if(o.err==='swap'){R.err='swap';R.why=`Стрелки перепутаны: тут ${fmt(o.h,o.m)}. Короткая — часы, длинная — минуты.`}
+  else if(o.err==='nexthour'){R.err='nexthour';R.why=`Тут ${fmt(o.h,o.m)}, а нужно ${fmt(h,m)}. Короткая стрелка ещё не дошла до ${nx}.`;R.ans=dial({h,m,small:true,hl:'hour'})}
+  else R.why=`Тут ${fmt(o.h,o.m)}, а нужно ${fmt(good.h,good.m)}. Посмотри на обе стрелки.`;
   return R;
 }
 function gradeChoice(it,st){
@@ -1009,14 +1042,14 @@ function gradeNum(it,st){
   const ok=it.fields.every((f,k)=>+st.f[k]===f.a),R={ok,why:it.why,ansText:it.parts[0]+' '+it.fields.map(f=>f.a+' '+f.u).join(' ')};
   if(ok)return R;
   const m=it.meta;let pic=null,units=false;
-  if(m){const{c,a,b,N,dir}=m;units=dir==='up'?(+st.f[0]===Math.floor(N/c.bad)&&+st.f[1]===N%c.bad):(+st.f[0]===a*c.bad+b);if(units)pic=[c.big,c.small,c.k],R.why=`В 1 ${c.big} ${c.k} ${c.small}, а не ${c.bad}. ${it.why}`}
+  if(m){const{c,a,b,N,dir}=m;units=dir==='up'?(+st.f[0]===Math.floor(N/c.bad)&&+st.f[1]===N%c.bad):(+st.f[0]===a*c.bad+b);if(units)pic=[c.big,c.small,c.k],R.why=`${fact(c)}, а не ${c.bad}. ${it.why}`}
   if(it.unitsBad&&+st.f[0]===it.unitsBad){units=true;pic=['ч','мин',60];R.why='В часе 60 минут, не 100.'}
   if(units){R.err='units';R.ans=unitPic(...pic)}
   return R;
 }
 function gradeCmp(it,st){
   const ok=st.sel===it.sign,R={ok,why:it.why,ansText:`${it.left} ${it.sign} ${it.right}`};
-  if(!ok&&st.sel===it.meta.badSign){const c=it.meta.c;R.err='units';R.why=`В 1 ${c.big} ${c.k} ${c.small}, а не ${c.bad}. ${it.why}`;R.ans=unitPic(c.big,c.small,c.k)}
+  if(!ok&&st.sel===it.meta.badSign){const c=it.meta.c;R.err='units';R.why=`${fact(c)}, а не ${c.bad}: ${it.meta.cv}. ${it.meta.cmp}`.replace('мес.. ','мес. ');R.ans=unitPic(c.big,c.small,c.k)}
   return R;
 }
 function grade(){

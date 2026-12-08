@@ -287,9 +287,16 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 .ds .pcard .stars{flex:none}
 .ds .pcard .stars svg{width:16px;height:16px}
 .ds .pcard .p-ok{width:22px;height:22px;flex:none;color:var(--muted-2)}
-.ds .pstep.is-current .pnode{z-index:3;width:48px;height:48px;box-shadow:0 0 0 4px var(--subj-50),0 0 0 6px var(--subj-mid,var(--subj)),0 10px 18px -6px rgba(28,120,219,.5)}
+.ds .pstep.is-current .pnode{z-index:3;width:48px;height:48px;box-shadow:0 0 0 3px #fff,0 6px 12px -4px rgba(28,120,219,.55)}
+/* фигура «круг + карточка» и мягкий выступ пройденного рисуются одним SVG-путём (app.js → pathShapes), текст и круг — поверх */
+.ds .pshape{position:absolute;left:0;top:0;z-index:1;overflow:visible;pointer-events:none}
+.ds .pshape .cur{fill:var(--subj-50);stroke:var(--subj-mid,var(--subj));stroke-width:2;filter:drop-shadow(0 8px 12px rgba(28,120,219,.22))}
+.ds .pshape .done{filter:drop-shadow(0 6px 10px rgba(90,60,30,.12))}
+.ds .path .pstep.has-shape .pcard{position:relative;z-index:2;background:none;border-color:transparent;box-shadow:none}
+.ds .pstep.has-shape .pnode{z-index:3}
+.ds .pstep.has-shape:active{transform:translateY(2px)}
+.ds .pstep.has-shape:active .pcard{transform:none}
 /* «хвостик»: голубая перемычка с синими краями соединяет круг и карточку в одну фигуру, без зазора */
-.ds .pstep.is-current .pcard::before{content:"";position:absolute;left:-18px;width:20px;top:50%;height:24px;transform:translateY(-50%);z-index:2;background:var(--subj-50);border-block:2px solid var(--subj-mid,var(--subj))}
 .ds .pstep.is-current .pnode svg{width:22px;height:22px;margin-left:3px}
 .ds .pstep.is-current .pcard{background:var(--subj-50);border-color:var(--subj-mid,var(--subj));box-shadow:0 8px 20px -10px rgba(28,120,219,.45)}
 .ds .pstep.is-current .p-name{font-family:var(--f-display);font-weight:800;font-size:1.16rem;letter-spacing:-.02em}
@@ -298,8 +305,6 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 .ds .pstep.is-locked .pcard{background:var(--surface-3);box-shadow:none;min-height:50px}
 .ds .pstep.is-locked .p-name{color:var(--muted-2)}
 .ds .pstep:active:not(.is-locked) .pcard{transform:translateY(2px)}
-.ds .pstep.is-current:active .pcard{transform:none}
-.ds .pstep.is-current:active{transform:translateY(2px)}
 .ds .pstep:focus-visible{outline:3px solid var(--sel);outline-offset:4px;border-radius:30px}
 /* переключатель разделов над карточкой темы */
 .ds .secsw{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface-3)}
@@ -375,7 +380,11 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 .ruru--md{--w:84px}
 .ruru--lg{--w:180px}
 .ruru>*{position:absolute;left:50%}
-.ruru__shadow{bottom:0;width:calc(var(--w)*.62);height:calc(var(--w)*.1);margin-left:calc(var(--w)*-.31);border-radius:50%;background:radial-gradient(closest-side,rgba(64,42,10,.38),rgba(64,42,10,0));opacity:.55}
+/* свет на «полу» прямо под кристаллом: янтарное пятно, ярче в центре, с едва заметным тёплым ядром (серой тени нет) */
+.ruru__shadow{top:calc(var(--hb) + var(--w)*.22);width:calc(var(--w)*.86);height:calc(var(--w)*.16);margin-left:calc(var(--w)*-.43);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(150,85,10,.16),rgba(255,184,60,.42) 38%,rgba(255,200,90,.16) 70%,rgba(255,200,90,0))}
+/* тёплый ореол вокруг крупного Руру (на главной слабее) */
+.ruru--lg::before{content:"";position:absolute;left:50%;top:calc(var(--hb)*.5);width:calc(var(--w)*1.7);height:calc(var(--w)*1.7);margin:calc(var(--w)*-.85) 0 0 calc(var(--w)*-.85);border-radius:50%;background:radial-gradient(closest-side,rgba(255,213,138,.38),rgba(255,213,138,.16) 55%,rgba(255,213,138,0));pointer-events:none}
 .ruru__float{top:0;width:var(--w);height:var(--hb);margin-left:calc(var(--w)*-.5)}
 .ruru__pop,.ruru__body{position:absolute;inset:0}
 .ruru__body{transform-origin:50% 50%}
@@ -396,7 +405,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 .ruru--sm .ruru__face .eye line{stroke-width:14}
 .ruru[data-mood="idle"] .f-idle,.ruru[data-mood="happy"] .f-happy,.ruru[data-mood="thinking"] .f-thinking,.ruru[data-mood="oops"] .f-oops,.ruru[data-mood="surprised"] .f-surprised{opacity:1;transform:none}
 .ruru__rays{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.ruru__rays line{stroke:#FDB12E;stroke-width:3.4;stroke-linecap:round}
+.ruru__rays{filter:drop-shadow(0 0 1.6px rgba(255,170,40,.55)) drop-shadow(0 .6px .6px rgba(200,110,0,.25))}
 .ruru__crystal{top:calc(var(--hb) + var(--w)*.05);width:calc(var(--w)*.2);height:calc(var(--w)*.2);margin-left:calc(var(--w)*-.1)}
 .ruru__crystal img{position:relative;width:100%;height:100%;display:block;filter:drop-shadow(0 calc(var(--w)*.02) calc(var(--w)*.025) rgba(150,80,0,.35))}
 .ruru__glow{position:absolute;left:50%;top:50%;width:260%;height:260%;margin:-130% 0 0 -130%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,77,.6),rgba(255,196,77,0));opacity:.6}
@@ -405,18 +414,17 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
   .ruru__crystal{animation:ruru-float-c 3.2s ease-in-out .35s infinite}
   .ruru__shadow{animation:ruru-shadow 3.2s ease-in-out infinite}
   .ruru__glow{animation:ruru-glow 3.2s ease-in-out .35s infinite}
-  .ruru__rays{animation:ruru-rays 1.6s ease-in-out infinite;transform-origin:50% 50%}
-  @keyframes ruru-rays{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(1.05)}}
+  .ruru__rays .ray{animation:ruru-ray 2.4s ease-in-out calc(var(--i)*.3s) infinite}
+  @keyframes ruru-ray{0%,100%{opacity:1}50%{opacity:.55}}
   .ruru[data-mood="idle"] .f-idle .eye{animation:ruru-blink 4.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
   .ruru.is-pop[data-mood="happy"] .ruru__pop{animation:ruru-hop .55s cubic-bezier(.3,1.6,.5,1)}
-  .ruru.is-pop[data-mood="oops"] .ruru__pop{animation:ruru-wobble .5s ease-in-out}
+  .ruru.is-pop[data-mood="oops"] .ruru__pop{animation:ruru-hop .4s ease-out}
   .ruru.is-pop[data-mood="surprised"] .ruru__pop{animation:ruru-hop .4s ease-out}
   @keyframes ruru-float{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--w)*-.06))}}
   @keyframes ruru-float-c{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--w)*-.085))}}
-  @keyframes ruru-shadow{0%,100%{transform:scaleX(1);opacity:.6}50%{transform:scaleX(.8);opacity:.38}}
+  @keyframes ruru-shadow{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.85);opacity:.7}}
   @keyframes ruru-glow{0%,100%{opacity:.45;transform:scale(.9)}50%{opacity:.9;transform:scale(1.12)}}
   @keyframes ruru-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
   @keyframes ruru-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(calc(var(--w)*-.12)) scale(1.04,.97)}70%{transform:translateY(0) scale(.98,1.02)}100%{transform:none}}
-  @keyframes ruru-wobble{0%,100%{transform:none}25%{transform:rotate(-5deg)}50%{transform:rotate(4deg)}75%{transform:rotate(-2deg)}}
 }
 @media (prefers-reduced-motion:reduce){.ruru *{transition:none!important}}
