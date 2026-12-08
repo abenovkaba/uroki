@@ -147,26 +147,42 @@ function nameUI(el,onChange){
 }
 function hello(){const nm=getName();return nm?'Привет, '+esc(nm)+'!':'Привет!'}
 
-/* ---------- Руру (дизайн-система v1, страницы с <html class="ds">) ----------
+/* ---------- Руру v2 (дизайн-система v1, страницы с <html class="ds">) ----------
    ruru({size:'sm'|'md'|'lg', mood, id}) — разметка; ruruMood(el, mood) — плавная смена эмоции;
-   ruruLook(el, target) — наклон и сдвиг лица к элементу (null — смотреть прямо).
-   Эмоции: idle, happy, thinking, oops, surprised. Лицо — светящиеся линии в координатах экрана 135×100. */
+   ruruLook(el, target) — повернуться к элементу: цель сбоку — поза ¾ (q-left / q-right), иначе прямо (null — прямо).
+   Корпус — три позы-картинки (brand/ruru/ruru-*.webp), на корпусе ничего не рисуется.
+   Лицо — SVG-линии в координатах экрана 135×100, лежит на стекле по ruru-screen.json:
+   прямо — прямоугольник screen_bbox_pct, ¾ — четыре угла screen_corners_pct через matrix3d. */
 const SHARED=(()=>{try{return new URL('.',document.currentScript.src).href}catch(e){return''}})();
 const FACE={
-  idle:'<g class="eye"><line x1="47" y1="37" x2="47" y2="51"/><line x1="88" y1="37" x2="88" y2="51"/></g><path d="M60 67 Q67.5 72 75 67"/>',
-  happy:'<path d="M36 50 Q46 34 57 50"/><path d="M78 50 Q89 34 99 50"/><path d="M53 63 Q67.5 78 82 63"/>',
-  thinking:'<path d="M38 41 L56 37"/><path d="M80 37 L98 33"/><path d="M59 68 Q66 64 77 67"/><circle class="dot" cx="104" cy="70" r="3.5"/><circle class="dot" cx="113" cy="62" r="2.5"/>',
-  oops:'<path d="M38 35 L53 44 L38 53"/><path d="M97 35 L82 44 L97 53"/><path d="M52 69 Q56.5 63 61 69 T70 69 T79 69"/>',
-  surprised:'<ellipse cx="47" cy="43" rx="6" ry="10"/><ellipse cx="88" cy="43" rx="6" ry="10"/><ellipse cx="67.5" cy="69" rx="5" ry="6"/>'
+  idle:'<g class="eye"><line x1="39" y1="31" x2="39" y2="55"/><line x1="96" y1="31" x2="96" y2="55"/></g>',
+  happy:'<path d="M25 39 Q39 21 53 39"/><path d="M82 39 Q96 21 110 39"/><path d="M57 58 Q67.5 72 78 58"/>',
+  thinking:'<g class="eye"><line x1="47" y1="22" x2="47" y2="40"/><line x1="102" y1="22" x2="102" y2="40"/></g><path d="M57 66 L80 61"/><circle class="dot" cx="118" cy="18" r="5"/>',
+  oops:'<path d="M29 28 L46 39 L29 50"/><path d="M106 28 L89 39 L106 50"/><path d="M50 66 Q55 59 60 66 T70 66 T80 66"/>',
+  surprised:'<ellipse cx="39" cy="40" rx="7" ry="12"/><ellipse cx="96" cy="40" rx="7" ry="12"/><ellipse cx="67.5" cy="68" rx="6.5" ry="7.5"/>'
 };
 const MOODS=Object.keys(FACE);
+/* Позы из ruru-screen.json. a — ширина/высота картинки (картинки обрезаны точно по корпусу),
+   c — углы стекла tl, tr, br, bl в процентах картинки. Все позы одной высоты и с одним центром, поэтому корпус не прыгает. */
+const POSE={
+  front:{a:930/969,box:[19.25,28.17,61.72,44.27]},
+  'q-left':{a:847/894,c:[[6.85,33],[53.01,35.57],[53.13,76.96],[8.26,73.6]]},
+  'q-right':{a:846/906,c:[[48.35,36.64],[93.38,33],[91.49,74.5],[46.45,76.82]]}
+};
+const RSIZES={sm:'64px',md:'96px',lg:'200px'};
+const facesSVG=st=>`<svg class="ruru__face" viewBox="0 0 135 100"${st?` style="${st}"`:''}><g class="fl">${MOODS.map(k=>`<g class="fg f-${k}">${FACE[k]}</g>`).join('')}</g></svg>`;
+function poseHTML(name,size,on){
+  const P=POSE[name],w=P.a/POSE.front.a*100,src=n=>`${SHARED}brand/ruru/ruru-${name}-${n}.webp`;
+  const b=P.box;
+  return`<span class="ruru__pose${on?' is-on':''}" data-p="${name}" style="left:${((100-w)/2).toFixed(3)}%;width:${w.toFixed(3)}%">`+
+    `<img src="${src(512)}" srcset="${src(512)} 512w, ${src(1024)} 1024w" sizes="${RSIZES[size]}" alt="" decoding="async">`+
+    facesSVG(b?`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`:'')+`</span>`;
+}
 function ruru(o){
   o=o||{};const size=['sm','md','lg'].includes(o.size)?o.size:'sm',mood=MOODS.includes(o.mood)?o.mood:'idle';
-  const faces=MOODS.map(k=>`<g class="fg f-${k}">${FACE[k]}</g>`).join('');
-  return`<div class="ruru ruru--${size}" data-mood="${mood}"${o.id?` id="${o.id}"`:''} aria-hidden="true">`+
+  return`<div class="ruru ruru--${size}" data-mood="${mood}" data-pose="front" data-size="${size}"${o.id?` id="${o.id}"`:''} aria-hidden="true">`+
     `<span class="ruru__shadow"></span>`+
-    `<span class="ruru__float"><span class="ruru__pop"><span class="ruru__tilt"><img class="ruru__body" src="${SHARED}brand/ruru/ruru-body-512.webp" width="482" height="512" alt="" decoding="async">`+
-    `<svg class="ruru__face" viewBox="0 0 135 100"><g class="fl">${faces}</g></svg></span></span></span>`+
+    `<span class="ruru__float"><span class="ruru__pop"><span class="ruru__body">${poseHTML('front',size,true)}</span></span></span>`+
     `<span class="ruru__crystal"><span class="ruru__glow"></span><img src="${SHARED}brand/ruru/ruru-crystal-512.webp" width="142" height="140" alt="" decoding="async"></span></div>`;
 }
 const ruruEl=el=>typeof el==='string'?document.querySelector(el):el;
@@ -174,11 +190,51 @@ function ruruMood(el,mood){
   el=ruruEl(el);if(!el||!MOODS.includes(mood))return;
   el.dataset.mood=mood;el.classList.remove('is-pop');void el.offsetWidth;el.classList.add('is-pop');
 }
+/* Проективное преобразование прямоугольника w×h в четырёхугольник q (tl, tr, br, bl) — CSS matrix3d.
+   Классическое отображение единичного квадрата в четырёхугольник (Heckbert), затем масштаб 1/w, 1/h. */
+function quadMatrix(w,h,q){
+  const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q;
+  const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3,den=dx1*dy2-dx2*dy1;
+  const g=(dx3*dy2-dx2*dy3)/den,hh=(dx1*dy3-dx3*dy1)/den;
+  const a=x1-x0+g*x1,b=x3-x0+hh*x3,d=y1-y0+g*y1,e=y3-y0+hh*y3;
+  const m=[a/w,d/w,0,g/w, b/h,e/h,0,hh/h, 0,0,1,0, x0,y0,0,1];
+  return`matrix3d(${m.map(v=>+v.toFixed(6)).join(',')})`;
+}
+function placeFace(el,layer){
+  const P=POSE[layer.dataset.p];if(!P.c)return;
+  const fr=el.querySelector('.ruru__pose[data-p="front"]'),W=fr.clientWidth*POSE.front.box[2]/100,H=fr.clientHeight*POSE.front.box[3]/100;
+  const lw=layer.clientWidth,lh=layer.clientHeight;if(!W||!lw)return;
+  const sv=layer.querySelector('.ruru__face');
+  sv.style.cssText=`left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;transform:${quadMatrix(W,H,P.c.map(([x,y])=>[x*lw/100,y*lh/100]))}`;
+}
+const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+function ruruPose(el,name){
+  el=ruruEl(el);if(!el||!POSE[name])return;
+  if(reduced())name='front';
+  if(el.dataset.pose===name)return;
+  el.dataset.pose=name;
+  const body=el.querySelector('.ruru__body');
+  let L=body.querySelector(`.ruru__pose[data-p="${name}"]`);
+  if(!L){body.insertAdjacentHTML('beforeend',poseHTML(name,el.dataset.size||'sm',false));L=body.lastElementChild}
+  placeFace(el,L);
+  const img=L.querySelector('img');
+  const show=()=>{
+    if(el.dataset.pose!==name)return;
+    placeFace(el,L);
+    // новая поза проявляется поверх (180 мс), старая гаснет под ней — без «просвета» посередине
+    el.__z=(el.__z||1)+1;L.style.zIndex=el.__z;L.classList.add('is-on');
+    clearTimeout(el.__pt);el.__pt=setTimeout(()=>body.querySelectorAll('.ruru__pose.is-on').forEach(x=>{if(x!==L)x.classList.remove('is-on')}),200);
+  };
+  (img.decode?img.decode():Promise.resolve()).then(show,show);
+}
 function ruruLook(el,target){
   el=ruruEl(el);if(!el)return;target=ruruEl(target);
-  if(!target){el.style.setProperty('--lx','0');el.style.setProperty('--ly','0');return}
+  el.style.setProperty('--lx','0');el.style.setProperty('--ly','0');
+  if(!target){ruruPose(el,'front');return}
   try{const a=el.getBoundingClientRect(),b=target.getBoundingClientRect();
     const dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height*.4);
+    if(Math.abs(dx)>a.width*.35&&!reduced()){ruruPose(el,dx<0?'q-left':'q-right');return}
+    ruruPose(el,'front');
     const cl=v=>Math.max(-1,Math.min(1,v));
     el.style.setProperty('--lx',cl(dx/160).toFixed(2));el.style.setProperty('--ly',cl(dy/160).toFixed(2));
   }catch(e){}
@@ -186,5 +242,5 @@ function ruruLook(el,target){
 
 window.U={LS,getJ,setJ,TAG,link,track,ev,initGC,logDay,streak,activeToday,setStars,starsOf,totalStars,getName,setName,
   TTS,voiceOn,autoSpeakOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameUI,hello,dayKey,
-  ruru,ruruMood,ruruLook};
+  ruru,ruruMood,ruruLook,ruruPose};
 })();

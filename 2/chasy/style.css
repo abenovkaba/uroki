@@ -224,7 +224,9 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 .ds .wrap{gap:20px;padding-top:12px}
 .ds .topbar{flex-wrap:nowrap}
 .ds #name:empty{display:none}
-.ds .greet{display:flex;align-items:center;gap:12px}
+.ds .greet{display:flex;align-items:center;gap:10px}
+.ds .greet .ruru{--w:120px;margin:-4px -6px -10px -4px}
+@media (max-width:374px){.ds .greet .ruru{--w:100px}}
 .ds .greet .bubble{flex:1;font-size:1rem;line-height:1.4}
 .ds .greet .bubble::before{left:-7px;bottom:auto;top:calc(50% - 6px)}
 .ds .sec{gap:14px}

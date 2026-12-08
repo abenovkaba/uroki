@@ -330,28 +330,35 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 @media (prefers-reduced-motion:no-preference){.ds .opt,.ds .helpbtn,.ds .pcard,.ds .btn{transition:transform .12s ease,box-shadow .12s ease,background-color .15s,border-color .15s}}
 
 /* ======================================================================================
-   РУРУ. Слои: тень → тело (webp) + лицо (SVG-линии на экране) → кристалл со свечением.
-   Размеры: --w — ширина тела. sm — в заданиях (тело ~56–60 px), md — на пути, lg — итог и главная.
-   Эмоции: data-mood = idle | happy | thinking | oops | surprised. Поворот к цели: --lx, --ly от −1 до 1 (U.ruruLook).
+   РУРУ v2. Слои: тень → корпус (позы-картинки webp; на корпусе ничего не рисуется) + лицо (SVG-линии на стекле) → кристалл.
+   --w — ширина корпуса в позе «прямо» (картинка 930×969 обрезана точно по корпусу, высота = --w × 969/930).
+   sm — в заданиях, md — запасной средний, lg — главная и итог.
+   Эмоции: data-mood = idle | happy | thinking | oops | surprised. Поворот: data-pose = front | q-left | q-right (U.ruruLook).
    ====================================================================================== */
-.ruru{--w:56px;--lx:0;--ly:0;position:relative;width:calc(var(--w)*1.12);height:calc(var(--w)*1.56);flex:none;pointer-events:none;-webkit-user-select:none;user-select:none}
+.ruru{--w:56px;--hb:calc(var(--w)*1.04194);--lx:0;--ly:0;position:relative;width:calc(var(--w)*1.12);height:calc(var(--hb) + var(--w)*.42);flex:none;pointer-events:none;-webkit-user-select:none;user-select:none}
 .ruru--md{--w:84px}
 .ruru--lg{--w:180px}
 .ruru>*{position:absolute;left:50%}
 .ruru__shadow{bottom:0;width:calc(var(--w)*.62);height:calc(var(--w)*.1);margin-left:calc(var(--w)*-.31);border-radius:50%;background:radial-gradient(closest-side,rgba(64,42,10,.38),rgba(64,42,10,0));opacity:.55}
-.ruru__float{top:0;width:var(--w);height:calc(var(--w)*1.062);margin-left:calc(var(--w)*-.5)}
-.ruru__pop,.ruru__tilt{position:absolute;inset:0}
-.ruru__tilt{transform:rotate(calc(var(--lx)*7deg)) translateX(calc(var(--lx)*var(--w)*.03));transform-origin:50% 60%;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
-.ruru__body{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 calc(var(--w)*.04) calc(var(--w)*.05) rgba(70,45,15,.22)) drop-shadow(0 0 1px rgba(70,45,15,.25))}
-/* экран-лицо: left 21.0%, top 27.9%, width 62.9%, height 43.9% — измерено по ruru-body-512.webp */
-.ruru__face{position:absolute;left:21%;top:27.9%;width:62.9%;height:43.9%;overflow:visible;filter:drop-shadow(0 0 1.5px #FFB548) drop-shadow(0 0 4px rgba(255,170,60,.55))}
+.ruru__float{top:0;width:var(--w);height:var(--hb);margin-left:calc(var(--w)*-.5)}
+.ruru__pop,.ruru__body{position:absolute;inset:0}
+.ruru__body{filter:drop-shadow(0 calc(var(--w)*.04) calc(var(--w)*.05) rgba(70,45,15,.2))}
+/* позы одной высоты, центр корпуса общий; новая поза проявляется поверх старой */
+.ruru__pose{position:absolute;top:0;height:100%;opacity:0;transition:opacity 0s}
+.ruru__pose.is-on{opacity:1;transition:opacity .16s ease-out}
+.ruru__pose>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* лицо: в позе «прямо» — screen_bbox_pct из ruru-screen.json (left 19.25%, top 28.17%, width 61.72%, height 44.27%),
+   в позах ¾ — matrix3d по четырём углам стекла (считает U.ruruLook) */
+.ruru__face{position:absolute;overflow:visible;filter:drop-shadow(0 0 1.5px #FFB548) drop-shadow(0 0 5px rgba(255,170,60,.6))}
 .ruru__face .fg{opacity:0;transform:scale(.85);transform-box:fill-box;transform-origin:center;transition:opacity .22s ease,transform .3s cubic-bezier(.3,1.5,.5,1)}
-.ruru__face .fl{transform:translate(calc(var(--lx)*9px),calc(var(--ly)*6px));transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
-.ruru__face path,.ruru__face ellipse,.ruru__face line{fill:none;stroke:#FFD48C;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.ruru__face .fl{transform:translate(calc(var(--lx)*8px),calc(var(--ly)*6px));transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.ruru__face path,.ruru__face ellipse,.ruru__face line{fill:none;stroke:#FFD48C;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.ruru__face .eye line{stroke-width:12}
 .ruru__face .dot{fill:#FFD48C;stroke:none}
-.ruru--sm .ruru__face path,.ruru--sm .ruru__face ellipse,.ruru--sm .ruru__face line{stroke-width:10}
+.ruru--sm .ruru__face path,.ruru--sm .ruru__face ellipse,.ruru--sm .ruru__face line{stroke-width:12}
+.ruru--sm .ruru__face .eye line{stroke-width:14}
 .ruru[data-mood="idle"] .f-idle,.ruru[data-mood="happy"] .f-happy,.ruru[data-mood="thinking"] .f-thinking,.ruru[data-mood="oops"] .f-oops,.ruru[data-mood="surprised"] .f-surprised{opacity:1;transform:none}
-.ruru__crystal{top:calc(var(--w)*1.08);width:calc(var(--w)*.25);height:calc(var(--w)*.25);margin-left:calc(var(--w)*-.125)}
+.ruru__crystal{top:calc(var(--hb) + var(--w)*.05);width:calc(var(--w)*.2);height:calc(var(--w)*.2);margin-left:calc(var(--w)*-.1)}
 .ruru__crystal img{position:relative;width:100%;height:100%;display:block;filter:drop-shadow(0 calc(var(--w)*.02) calc(var(--w)*.025) rgba(150,80,0,.35))}
 .ruru__glow{position:absolute;left:50%;top:50%;width:260%;height:260%;margin:-130% 0 0 -130%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,77,.6),rgba(255,196,77,0));opacity:.6}
 @media (prefers-reduced-motion:no-preference){

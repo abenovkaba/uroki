@@ -385,7 +385,7 @@ function renderLevels(){
   app().innerHTML=`
   <div class="topbar"><a class="back" id="back" href="${esc(U.link('../'))}">${I.back}2 класс</a><div class="chips"><span class="chip fire ${on?'':'off'}" title="Дней подряд">${I.fire}${st}<small>${U.plural(st,'день','дня','дней')}</small></span><span class="chip gold" title="Звёзды">${I.star('var(--gold)')}${totalStars()}</span></div></div>
   <div id="name"></div>
-  <div class="greet">${U.ruru({size:'md',mood:'happy',id:'rr'})}<div class="bubble">${greetText()}</div></div>
+  <div class="greet">${U.ruru({size:'lg',mood:'happy',id:'rr'})}<div class="bubble">${greetText()}</div></div>
   <header class="topic s-ma"><span class="t-sub">${VI.calc}Математика · 2 класс</span><h1>Часы и время</h1><span class="t-meta">Пройдено ${nDone} из ${all.length} ${U.plural(all.length,'уровня','уровней','уровней')}</span><span class="t-art">${dial({h:10,m:10})}</span></header>
   ${D.sections.map(sec=>{const rec=sec.levels.find(id=>unlocked(id)&&!lvState(id).done);
     return`<section class="sec"><div class="sechead"><h2>${esc(sec.name)}</h2><span class="small muted">${sec.levels.length} ${U.plural(sec.levels.length,'уровень','уровня','уровней')}</span></div>
