@@ -317,3 +317,10 @@ svg.dial .pring{fill:none;stroke:var(--gold);stroke-width:4;pointer-events:none;
 
 /* ошибка: Руру (oops) слева от заголовка панели вместо лампочки */
 .ds .checkbar .why{font-size:1rem;line-height:1.35}
+
+/* кнопка «Сбросить» под циферблатом: место занято всегда, видна только когда стрелки сдвинуты */
+.dreset{display:flex;justify-content:center;margin-top:6px;min-height:48px}
+.dreset .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;padding:0 20px;font-size:1rem}
+.dreset:not(.on) .btn{visibility:hidden}
+/* низкие экраны (320×568): циферблат меньше, чтобы «Сбросить» не уходила под панель «Проверить» */
+@media (max-height:620px){.ds .inlesson svg.dial.drag{max-width:172px}.ds .dreset{margin-top:0}}

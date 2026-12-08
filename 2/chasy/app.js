@@ -487,6 +487,21 @@ function sheet(html){$('#sheet').innerHTML=`<div class="scrim" id="scrim"><div c
   $('#scrim').onclick=e=>{if(e.target.id==='scrim')closeSheet()}}
 function say(t){const m=$('#msg');if(m)m.textContent=nb(t)}
 
+/* ---------- кнопка «Сбросить»: стрелки обратно в начало задания (без ошибки и без потери прогресса) ---------- */
+const RST_ICON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
+const rstHTML=()=>`<div class="dreset" id="dresetw"><button type="button" class="btn ghost" id="dreset" disabled>${RST_ICON}<span>Сбросить</span></button></div>`;
+// isMoved() — стрелки сдвинуты? doReset() — вернуть их; кнопка видна только пока сдвинуты (место под ней занято всегда — экран не прыгает)
+function rstBind(isMoved,doReset){
+  const w=$('#dresetw'),b=$('#dreset');if(!b)return()=>{};
+  const sync=()=>{const on=!!isMoved();w.classList.toggle('on',on);b.disabled=!on};
+  b.onclick=()=>{doReset();sync()};sync();return sync;
+}
+function setHands(svg,t){
+  const T=handPaths(Math.floor(t/60),t%60);
+  svg.querySelector('.hand-h').setAttribute('transform',T.hour);svg.querySelector('.hand-m').setAttribute('transform',T.minute);
+  const k=svg.querySelector('.hand-h-knob');if(k)k.setAttribute('transform',T.hour);
+}
+
 /* ---------- перетаскивание стрелок ---------- */
 // st: {t,moved}; step 5 или 1 минута; минутная стрелка тянет за собой часовую
 function bindDrag(svg,st,o){
@@ -657,16 +672,21 @@ function drawLearn(){
       if(LN.done)return;if(el.dataset.hand===sc.target){st.ok=true;drawLearn();learnDone()}else msg(sc.no)}));
   }else if(sc.act==='spin'){
     st.h=sc.h;st.m0=sc.m;
-    b.innerHTML=`<div class="dialwrap">${dial({h:sc.h,m:sc.m,drag:true,handle:true,id:'dspin'})}</div><p class="msg" id="msg"></p>`;
+    b.innerHTML=`<div class="dialwrap">${dial({h:sc.h,m:sc.m,drag:true,handle:true,id:'dspin'})}</div>${rstHTML()}<p class="msg" id="msg"></p>`;
+    const sync=rstBind(()=>!LN.done&&Math.abs((st.turn||0)%360)>.5,()=>{
+      st.turn=0;const T=handPaths(st.h,st.m0),sv=$('#dspin');
+      sv.querySelector('.hand-h').setAttribute('transform',T.hour);sv.querySelector('.hand-m').setAttribute('transform',T.minute);
+      const k=sv.querySelector('.hand-h-knob');if(k)k.setAttribute('transform',T.hour)});
     bindSpin($('#dspin'),st,()=>{
-      if(LN.done)return;
+      sync();if(LN.done)return;
       if(sc.react&&!st.reacted&&st.tot>=sc.react.at){st.reacted=true;msg(sc.react.say);
         const hh=$('#dspin .hand-h');if(hh){hh.insertAdjacentHTML('afterbegin','<line class="glow pulse rx" x1="100" y1="108" x2="100" y2="68" stroke="var(--gold)" stroke-width="17" opacity=".85" stroke-linecap="round"/>');setTimeout(()=>{const g=$('#dspin .rx');if(g)g.remove()},2600)}}
       if(st.tot>=330){msg('');learnDone()}});
   }else if(sc.act==='set'){
-    const want=(sc.h%12)*60+sc.m;if(st.t==null){st.t=startT(sc.h,sc.m);if(st.t===want)st.t=(st.t+60)%720}
-    b.innerHTML=`<div class="dialwrap">${dial({h:Math.floor(st.t/60),m:st.t%60,drag:true,id:'dset'})}</div><p class="msg" id="msg">${LN.done?esc(sc.ok):''}</p>`;
-    bindDrag($('#dset'),st,{fine:sc.fine,locked:()=>LN.done,onChange:()=>{},onEnd:()=>{if(st.t===want){msg(sc.ok);learnDone()}else if(st.t%60===sc.m)msg('Теперь короткую стрелку.');else msg('Пока не так. Подвигай стрелки.')}});
+    const want=(sc.h%12)*60+sc.m;if(st.t==null){st.t=startT(sc.h,sc.m);if(st.t===want)st.t=(st.t+60)%720;st.t0=st.t}
+    b.innerHTML=`<div class="dialwrap">${dial({h:Math.floor(st.t/60),m:st.t%60,drag:true,id:'dset'})}</div>${rstHTML()}<p class="msg" id="msg">${LN.done?esc(sc.ok):''}</p>`;
+    const sync=rstBind(()=>!LN.done&&st.t!==st.t0,()=>{st.t=st.t0;setHands($('#dset'),st.t);msg('')});
+    bindDrag($('#dset'),st,{fine:sc.fine,locked:()=>LN.done,onChange:sync,onEnd:()=>{if(st.t===want){msg(sc.ok);learnDone()}else if(st.t%60===sc.m)msg('Теперь короткую стрелку.');else msg('Пока не так. Подвигай стрелки.');sync()}});
   }else if(sc.act==='count'){
     st.n=st.n||0;const n=st.n,h=base(sc.h);
     b.innerHTML=`<div class="dialwrap">${dial({h,m:n*5%60,arc:[0,n*5],marks:Array.from({length:n},(_,i)=>i+1),nums:!LN.done})}</div>
@@ -889,7 +909,7 @@ function drawBoard(){
   }else if(it.kind==='write'){
     h=`<div class="scene">${ICON[it.part==='утра'||it.part==='дня'?'sun':'moon']}</div>${fieldsHTML(['ч','мин'],st.f,st.act,CUR.checked)}<p class="msg" id="msg">${CUR.checked?'':'Набери ответ на цифрах внизу.'}</p>`;
   }else if(it.kind==='set'){
-    const t=st.t;h=`<div class="dialwrap">${dial({h:Math.floor(t/60),m:t%60,drag:!CUR.checked,id:'dset',ring:it.ring})}</div><p class="msg" id="msg">${CUR.checked?'':st.moved?'Когда стрелки на месте, нажми «Проверить».':'Тяни длинную стрелку пальцем, потом короткую.'}</p>`;
+    const t=st.t;h=`<div class="dialwrap">${dial({h:Math.floor(t/60),m:t%60,drag:!CUR.checked,id:'dset',ring:it.ring})}</div>${rstHTML()}<p class="msg" id="msg">${CUR.checked?'':st.moved?'Когда стрелки на месте, нажми «Проверить».':'Тяни длинную стрелку пальцем, потом короткую.'}</p>`;
   }else if(it.kind==='find'){
     h=`<div class="finds">${it.opts.map((o,k)=>{let cls='';if(CUR.checked)cls=o.ok?'ok':(st.sel===k?'bad':'');return`<button type="button" class="fopt ${cls}" data-o="${k}" aria-pressed="${st.sel===k}" aria-label="Часы ${esc(fmt(o.h,o.m))}">${dial({h:o.h,m:o.m,small:true,ring:it.ring})}</button>`}).join('')}</div><p class="msg" id="msg"></p>`;
   }else if(it.kind==='num'){
@@ -904,7 +924,11 @@ function drawBoard(){
     <div class="opts ${it.who?'who':''}">${it.opts.map((o,k)=>{let cls='';if(CUR.checked){cls=o.ok?'ok':(st.sel===k?'bad':'')}return`<button type="button" class="opt ${cls}" data-o="${k}" aria-pressed="${st.sel===k}">${esc(o.t)}</button>`}).join('')}</div><p class="msg" id="msg"></p>`;
   }
   $('#board').innerHTML=h;
-  if(it.kind==='set'&&!CUR.checked)bindDrag($('#dset'),st,{fine:it.fine,onChange:drawCheck,onEnd:()=>{armNudge();say('Когда стрелки на месте, нажми «Проверить».')}});
+  if(it.kind==='set'&&!CUR.checked){
+    if(st.t0==null)st.t0=st.t;
+    const sync=rstBind(()=>st.t!==st.t0,()=>{st.t=st.t0;st.moved=false;setHands($('#dset'),st.t);drawCheck();say('Тяни длинную стрелку пальцем, потом короткую.');armNudge()});
+    bindDrag($('#dset'),st,{fine:it.fine,onChange:()=>{drawCheck();sync()},onEnd:()=>{armNudge();say('Когда стрелки на месте, нажми «Проверить».')}});
+  }
   if(!CUR.checked)tgHint();
 }
 // шаг «Вместе»: вопрос с 2–3 вариантами на тех же часах
