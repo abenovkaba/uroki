@@ -103,7 +103,7 @@ try{const o=localStorage.getItem(OLD_KEY);if(o){const old=JSON.parse(o);if(old&&
   localStorage.setItem(KEY,JSON.stringify(S))}}}catch(e){}
 /* --- анонимный счётчик (GoatCounter): работает только в версии на своём хостинге, где задан config.js; имён, ответов и результатов не отправляет --- */
 const GC={q:[],ready:false,init:false};
-function track(p){try{if(!window.MODO_GC)return;const w=window.goatcounter;if(GC.ready&&w&&w.count)w.count({path:p,event:true});else if(GC.q.length<50)GC.q.push(p)}catch(e){}}
+function track(p){try{if(SH.TAG&&SH.TAG!=='none')p+='/'+SH.TAG; /* метка класса ?c= — последним сегментом, как в других темах; без метки событие прежнее */ window.__urokiTrack&&window.__urokiTrack.push(p);if(!window.MODO_GC)return;const w=window.goatcounter;if(GC.ready&&w&&w.count)w.count({path:p,event:true});else if(GC.q.length<50)GC.q.push(p)}catch(e){}}
 function initGC(){try{if(!window.MODO_GC||GC.init)return;GC.init=true;const sc=document.createElement('script');sc.async=true;sc.dataset.goatcounter='https://'+window.MODO_GC+'.goatcounter.com/count';sc.dataset.goatcounterSettings=JSON.stringify({allow_local:false});sc.src='https://gc.zgo.at/count.js';
   sc.onload=()=>{try{GC.ready=true;GC.q.splice(0).forEach(p=>window.goatcounter.count({path:p,event:true}))}catch(e){}};sc.onerror=()=>{GC.q.length=0};document.head.appendChild(sc)}catch(e){}}
 const scopeL=l=>l.kind==='topic'?'lesson-'+l.s:l.kind==='err'?'errors':'test/'+(l.subj||'full');
@@ -112,7 +112,9 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}SH.se
 const totalStars=()=>Object.values(S.stars||{}).reduce((a,b)=>a+(+b||0),0);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function dayKey(off){const d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function addXP(n){S.xp+=n;const k=today();S.days[k]=(S.days[k]||0)+n;save();}
+function addXP(n){S.xp+=n;const k=today();S.days[k]=(S.days[k]||0)+n;save();syncDays();}
+// дни занятий МОДО (S.days) — в общий счётчик серии оболочки (uroki:days), чтобы «дней подряд» на /4/ и в шапке совпадали с МОДО
+function syncDays(){try{const d=SH.getJ('days',{});let ch=false;for(const k in S.days){if(S.days[k]>0&&!(d[k]&&d[k].modo)){d[k]=d[k]||{};d[k].modo=1;ch=true}}if(ch)SH.setJ('days',d)}catch(e){}}
 function streak(){let n=0,off=S.days[today()]?0:1;while(S.days[dayKey(off)]){n++;off++;}return n;}
 function record(o,ok){if(!o.id||o.gen)return;const a=S.ans[o.id]||{t:0,ok:false,ever:false};if(ok&&a.t&&!a.ok)S.fixed++;a.t++;a.ok=ok;if(ok)a.ever=true;S.ans[o.id]=a;save();}
 const nkey=(s,t)=>s+'|'+t;
@@ -859,6 +861,6 @@ function renderMe(){
 }
 
 /* ---------- boot ---------- */
-load().then(()=>{SH.setStars('modo',totalStars());renderTabs();renderPath();checkBadges();initGC();track('modo-open');initCloud();}).catch(e=>{console.error(e);app().innerHTML=`<div class="card empty"><h2>Не удалось загрузить задания</h2><p class="muted">Обнови страницу.</p></div>`});
+load().then(()=>{SH.setStars('modo',totalStars());syncDays();renderTabs();renderPath();checkBadges();initGC();track('modo-open');initCloud();}).catch(e=>{console.error(e);app().innerHTML=`<div class="card empty"><h2>Не удалось загрузить задания</h2><p class="muted">Обнови страницу.</p></div>`});
 
 })();
