@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru" class="ds">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>4 класс · Уроки</title>
+<meta name="theme-color" content="#FAF5F1">
+<link rel="icon" type="image/svg+xml" href="../shared/brand/ruru-b-small-bw.svg">
+<link rel="icon" type="image/svg+xml" href="../shared/brand/ruru-b-small-wb.svg" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="../shared/fonts/montserrat-cyr-lat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/fonts/onest-cyr-lat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/shell.css">
+<script src="../shared/config.js"></script>
+<script src="../shared/shell.js"></script>
+</head>
+<body class="notabs">
+<main class="wrap" id="app"></main>
+<script>
+(function(){
+  const {$,I}=U;
+  // Темы класса: новая тема — ещё одна карточка здесь (topic — id темы, как в data-topic)
+  const T=[
+    {topic:'modo',href:'modo/',subj:'s-wo',icon:I.book,sub:'4 класс',title:'МОДО',meta:'Чтение, математика, естествознание: уроки по темам и тесты'}
+  ];
+  $('#app').innerHTML=`
+  ${U.topbar(U.backLink(U.link('../'),'Все классы','back'),U.totalStars()||U.streak()?U.chips(null):'')}
+  ${U.greet({title:'4 класс',text:'Темы по предметам'})}
+  <section class="subj" aria-label="Темы">
+  ${T.map(t=>{const n=U.starsOf(t.topic);
+    return U.topicCard(Object.assign({h:'h2',href:U.link(t.href),attrs:` data-topic="${t.topic}"${t.codes?` data-codes="${t.codes}"`:''}`,
+      extra:n?`<span class="t-stars" aria-label="Звёзд: ${n}">${I.star('#fff')}${n}</span>`:''},t))}).join('')}
+  </section>`;
+  U.initGC();
+})();
+</script>
+</body>
+</html>
