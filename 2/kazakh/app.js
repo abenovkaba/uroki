@@ -64,7 +64,7 @@ function greetText(){
   if(st>1)return`Ты занимаешься ${st} ${plural(st,'день','дня','дней')} подряд. Продолжим?`;
   return'Продолжим?';
 }
-const wordsMeta=l=>{const n=l.words.length,k=l.words.filter(learned).length;return n?`${n} ${plural(n,'слово','слова','слов')}${k?` · выучено ${k}`:''}`:''};
+const wordsMeta=l=>{const n=l.words.length,k=l.words.filter(learned).length;return n?`${l.review?'Повторение раздела · ':''}${n} ${plural(n,'слово','слова','слов')}${k?` · выучено ${k}`:''}`:''};
 function lessonRow(l,cur){
   if(!l.words.length)return`<div class="kz-l is-soon"><span class="kz-ln">${esc(lnTitle(l))}</span><span class="kz-name">${esc(l.name)}</span><span class="kz-meta">скоро</span></div>`;
   const s=lsOf(l.id);
@@ -141,7 +141,7 @@ function startLesson(mode){
   let pool,lesson=null;
   if(mode==='review'){pool=seenWords().sort((a,b)=>(wsOf(a).s-wsOf(a).e*.5)-(wsOf(b).s-wsOf(b).e*.5)+Math.random()*.6-.3).slice(0,8)}
   else if(mode==='mix'){const seen=seenWords();pool=shuffle(seen.length>=6?seen:pathWords()).slice(0,8)}
-  else{lesson=lessonById(mode);if(!lesson||!lesson.words.length)return;pool=lesson.words.slice(0,8);S.last=lesson.id;save()}
+  else{lesson=lessonById(mode);if(!lesson||!lesson.words.length)return;pool=lesson.words.length>8?lesson.words.map(k=>({k,r:wsOf(k).s+Math.random()*1.5})).sort((a,b)=>a.r-b.r).slice(0,8).map(x=>x.k):lesson.words.slice();S.last=lesson.id;save()} // в повторении раздела — 8 слов, сначала слабые
   if(!pool.length)return;
   const groups=[];let intros=0;
   pool.forEach(kz=>{
