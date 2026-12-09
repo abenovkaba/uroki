@@ -508,3 +508,10 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 @supports not (overflow:clip){.ds .greet,.ds .finish{overflow-x:hidden;overflow-y:visible}.ds body{overflow-x:hidden}}
 /* главная кнопка панели проверки всегда видна: если разбор длинный и панель прокручивается, кнопка остаётся внизу */
 .ds .checkbar .in>.btn:last-child{position:sticky;bottom:0;flex:none}
+
+/* Знакомство с Руру (первый вход): реплика в пузыре, хвостик — к Руру справа */
+.ds .g-bub{position:relative;margin:0;padding:14px 16px;border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1);font-family:var(--f-body);font-weight:700;font-size:1.25rem;line-height:1.3;letter-spacing:-.01em}
+.ds .g-bub::after{content:"";position:absolute;right:-7px;top:46%;width:16px;height:16px;background:var(--surface);transform:rotate(45deg);border-radius:3px}
+@media (max-width:374px){.ds .g-bub{font-size:1.1rem;padding:12px 14px}}
+.ds .finish .f-proud{margin:-6px 0 0;font-weight:700;color:var(--ink-2)}
+@media (max-height:600px){.ds .finish .f-proud{display:none}}

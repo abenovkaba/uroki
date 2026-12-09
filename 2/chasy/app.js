@@ -1103,7 +1103,7 @@ function check(){
   const reveal=tg&&!r.ok&&CUR.tries>=1;if(tg&&!r.ok)CUR.tries++;
   const again=tg&&!r.ok&&!reveal;
   look(null);mood(r.ok?'happy':'oops');{const hb=$('#help');if(hb)hb.classList.remove('nudge')}
-  $('#checkin').innerHTML=`${verdict(r.ok,r.ok?(!tg&&CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):again?'Почти. Давай разберём':'Посмотри, как правильно')}
+  $('#checkin').innerHTML=`${verdict(r.ok,r.ok?(!tg&&CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):again?'Почти. Давай разберём':'Давай посмотрим вместе')}
    ${r.ok&&r.note?`<p class="why">${nb(esc(r.note))}</p>`:''}
    ${!tg&&r.ok&&CUR.helped?'<p class="why">Задание с подсказкой не идёт в зачёт. Следующее попробуй сам, и оно засчитается.</p>':''}
    ${r.ok?'':`<div class="answer">${again?(r.ans||''):(r.ans||'')}${again?'':`<div class="anwrap">${r.your?`<p class="ansy">Твой ответ: ${nb(esc(r.your))}</p>`:''}<p class="anst"><span>Правильно:</span>${nb(esc(r.ansText))}</p></div>`}${r.anim?'<p class="cnttxt" id="cnt"></p>':''}</div><p class="why">${nb(esc(again||!r.ansText?(r.why||'Посмотри на часы: вот правильный ответ.'):(r.why||'').replace(/\s*Посмотри на часы: вот правильный ответ\.?$/,'')))}</p>`}
@@ -1127,6 +1127,7 @@ function finish(){
   const nx=s.done&&nxt?D.levels[nxt]:null;
   app().innerHTML=`<div class="finish">${U.ruru({size:'lg',mood:'happy',id:'rr',rays:'around'})}
    <h1>${pct>=70?'Уровень пройден!':'Хорошая тренировка!'}</h1>
+   ${U.proud()}
    ${U.starRow(stars,3)}
    <div class="tiles"><div class="tile">${VI.fok}<span class="b">${CUR.ok}/${N}</span><span class="h">верно</span></div><div class="tile">${VI.fstar}<span class="b">${stars}</span><span class="h">${U.plural(stars,'звезда','звезды','звёзд')}</span></div><div class="tile">${VI.ffire}<span class="b">${U.streak(TOPIC.id)}</span><span class="h">${U.plural(U.streak(TOPIC.id),'день','дня','дней')} подряд</span></div></div>
    ${opened?`<p class="f-open"><b>Открыт уровень ${lvLabel(nxt)}: «${esc(D.levels[nxt].short||D.levels[nxt].name)}»</b></p>`:''}
@@ -1181,7 +1182,7 @@ function exVisual(ex,st,ring){
 function drawHelp(){
   const ex=HELP.ex,st=ex.steps[HELP.k],last=HELP.k>=ex.steps.length-1;
   sheet(`<div class="sheethead"><h2>Что нужно сделать?</h2><button type="button" class="iconbtn" id="h-x" aria-label="Закрыть">${I.x}</button></div>
-   <div class="mascotline">${U.ruru({size:'sm',mood:'thinking',id:'rrh'})}<div class="bubble">${esc(HELP.say)}</div></div>
+   <div class="mascotline">${U.ruru({size:'sm',mood:'thinking',id:'rrh'})}<div class="bubble">${esc(U.hintSay(HELP.say))}</div></div>
    ${U.canSpeak()?`<button type="button" class="btn ghost" id="h-say" style="align-self:flex-start;display:flex;gap:8px;align-items:center;padding:9px 14px;font-size:.85rem"><span style="width:22px;height:22px;display:inline-grid">${I.speaker}</span>Послушать</button>`:''}
    <div class="exbox"><span class="lbl">Пример на другом ${HELP.id[0]==='a'?'времени':'числе'}</span><p class="lead">${ex.icon?`<span class="mini">${ICON[ex.icon]}</span>`:''}${esc(ex.lead)}</p>
     ${exVisual(ex,st,HELP.ring)}

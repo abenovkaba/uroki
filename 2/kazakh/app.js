@@ -270,7 +270,7 @@ function check(){
 function verdictBar(ok,text,head,your){
   const cb=$('#checkbar');cb.hidden=false;cb.className='checkbar '+(ok?'ok':'bad');mood(ok?'happy':'oops');
   const kz=CUR.kz;
-  $('#checkin').innerHTML=`${U.verdict(ok,esc(ok?(head||pick(PRAISE)):'Посмотри, как правильно'))}
+  $('#checkin').innerHTML=`${U.verdict(ok,esc(ok?(head||pick(PRAISE)):'Давай посмотрим вместе'))}
    ${ok&&text?`<p class="why">${esc(text)}</p>`:''}
    ${ok?'':`<div class="kz-ans">${your?`<p class="ansy">Твой ответ: ${esc(your)}</p>`:''}<p class="anst"><span>Правильно:</span><b lang="kk">${esc(kz)}</b> — ${esc(ru(kz))}</p></div><p class="why">Это слово ещё встретится в конце урока.</p>`}
    <button type="button" class="btn wide" id="next">${L.queue.length?'Дальше':'Закончить'}</button>`;
@@ -283,11 +283,11 @@ function finish(){
   const acc=L.total?Math.round(L.right/L.total*100):100,stars=acc>=90?3:acc>=70?2:1,id=L.lesson?L.lesson.id:null;
   if(id){const s=Object.assign({runs:0,best:0,stars:0},S.ls[id]);s.runs++;s.best=Math.max(s.best,acc);s.stars=Math.max(s.stars,stars);S.ls[id]=s}
   save();ev('finish',id||L.mode);
-  const missed=[...L.missed],st=U.streak(TOPIC.id),nm=U.getName();
+  const missed=[...L.missed],st=U.streak(TOPIC.id);
   const all=allLessons().filter(l=>l.words.length),nx=id?all[all.findIndex(l=>l.id===id)+1]:null;
   app().innerHTML=`<div class="finish">${U.ruru({size:'lg',mood:'happy',id:'rr',rays:'around'})}
    <h1>${acc===100?'Без единой ошибки!':id?'Урок пройден!':'Хорошая тренировка!'}</h1>
-   ${nm?`<p class="muted">${esc(nm)}, так держать!</p>`:''}
+   ${U.proud()}
    ${id?U.starRow(stars,3):''}
    <div class="tiles"><div class="tile">${IC.fok}<span class="b">${L.right}/${L.total}</span><span class="h">верно</span></div>${id?`<div class="tile">${IC.fstar}<span class="b">${stars}</span><span class="h">${plural(stars,'звезда','звезды','звёзд')}</span></div>`:''}<div class="tile">${IC.ffire}<span class="b">${st}</span><span class="h">${plural(st,'день','дня','дней')} подряд</span></div></div>
    ${missed.length?`<p class="small muted">Повтори эти слова:</p><div class="kz-weak">${missed.map(k=>`<span><b lang="kk">${esc(k)}</b> — ${esc(ru(k))}</span>`).join('')}</div>`:''}

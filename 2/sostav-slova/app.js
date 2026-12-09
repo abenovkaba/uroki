@@ -273,7 +273,7 @@ function checkStep(){
   if(ok){st.k++;armNudge();drawBoard();say((t==='base'?'':'Верно! ')+STEP_TEXT[STEPS[l][st.k]]);drawCheck();return}
   st.wait=true;drawBoard();
   const cb=$('#checkbar');cb.className='checkbar bad';
-  $('#checkin').innerHTML=`${U.verdict(false,'Посмотри, как правильно')}<p class="why">${esc(why)}</p>
+  $('#checkin').innerHTML=`${U.verdict(false,'Давай посмотрим вместе')}<p class="why">${esc(why)}</p>
    <button type="button" class="btn wide" id="stepnext">Дальше: ${esc(STEP_NAME[STEPS[l][st.k+1]].toLowerCase())}</button>`;
   $('#stepnext').onclick=()=>{st.wait=false;st.k++;drawBoard();drawCheck();armNudge()};
 }
@@ -302,7 +302,7 @@ function finishTask(ok,why,ans){
   drawBoard();
   const last=CUR.i>=CUR.list.length-1,cb=$('#checkbar');cb.className='checkbar '+(ok?'ok':'bad');
   const step=CUR.l>=2;
-  $('#checkin').innerHTML=`${U.verdict(ok,ok?(CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):(step?'Есть ошибки. Посмотри весь разбор':'Посмотри, как правильно'))}
+  $('#checkin').innerHTML=`${U.verdict(ok,ok?(CUR.helped?'Верно, с подсказкой':esc(pick(D.praise))):(step?'Есть ошибки. Посмотри весь разбор':'Давай посмотрим вместе'))}
    ${ok&&CUR.helped?'<p class="why">Задание с подсказкой не идёт в зачёт. Следующее попробуй сам, и оно засчитается.</p>':''}
    ${ok?'':`<div class="answer">${ans}</div><p class="why">${esc(why)}</p>${CUR.helped?'':'<p class="small muted">Если задание непонятно, нажми «Что нужно сделать?».</p>'}`}
    <button type="button" class="btn wide" id="next">${last?'Закончить':'Дальше'}</button>`;
@@ -318,6 +318,7 @@ function finish(){
   const wrong=[...new Set(CUR.wrong)],hinted=[...new Set(CUR.hinted)];
   app().innerHTML=`<div class="finish">${U.ruru({size:'lg',mood:'happy',id:'rr',rays:pct>=70})}
    <h1>${pct>=70?'Уровень пройден!':'Хорошая тренировка!'}</h1>
+   ${U.proud()}
    ${U.starRow(stars,3)}
    <div class="tiles"><div class="tile" style="--tc:var(--ok)"><span class="h">Верно</span><span class="b">${CUR.ok}/${N}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${stars}</span></div><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${U.streak(TOPIC.id)}</span></div></div>
    ${opened?`<p><b>Открыт уровень ${l+2}: «${esc(D.levels[l+1].name)}»</b></p>`:''}
@@ -356,7 +357,7 @@ function openHelp(){
 function drawHelp(){
   const ex=HELP.ex,st=ex.steps[HELP.k],last=HELP.k>=ex.steps.length-1,say=helpSay(HELP.l);
   sheet(`<div class="sheethead"><h2>Что нужно сделать?</h2><button type="button" class="iconbtn" id="h-x" aria-label="Закрыть">${I.x}</button></div>
-   <div class="mascotline">${U.ruru({size:'sm',mood:'happy'})}<div class="bubble">${esc(say)}</div></div>
+   <div class="mascotline">${U.ruru({size:'sm',mood:'happy'})}<div class="bubble">${esc(U.hintSay(say))}</div></div>
    ${U.canSpeak()?`<button type="button" class="btn ghost" id="h-say" style="align-self:flex-start;display:flex;gap:8px;align-items:center;padding:9px 14px;font-size:.85rem"><span style="width:22px;height:22px;display:inline-grid">${I.speaker}</span>Послушать</button>`:''}
    ${HELP.l===3?tutorialBlock():''}
    <div class="exbox"><span class="lbl">Пример на другом слове</span><p class="lead">${esc(ex.lead)}</p>

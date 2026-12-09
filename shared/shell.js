@@ -182,7 +182,7 @@ function poseHTML(name,size,on){
   const P=POSE[name],w=P.a/POSE.front.a*100,src=n=>`${SHARED}brand/ruru/ruru-${name}-${n}.webp`;
   const b=P.box;
   return`<span class="ruru__pose${on?' is-on':''}" data-p="${name}" style="left:${((100-w)/2).toFixed(3)}%;width:${w.toFixed(3)}%">`+
-    `<img src="${src(512)}" srcset="${src(512)} 512w, ${src(1024)} 1024w" sizes="${RSIZES[size]}" alt="" decoding="async">`+
+    `<img src="${src(512)}" srcset="${src(512)} 512w, ${src(1024)} 1024w" sizes="${RSIZES[size]}" alt="Руру" decoding="async">`+
     facesSVG(b?`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`:'')+`</span>`;
 }
 /* Лучи радости вокруг Руру (итог): штрихи по кругу в координатах корпуса 100×104 (центр 50, 52), как в эталоне */
@@ -192,7 +192,7 @@ let RAYN=0;
 const raysSVG=()=>{const g='rg'+(++RAYN);return`<svg class="ruru__rays" viewBox="0 0 100 104.2" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE39A"/><stop offset=".55" stop-color="#FFC43D"/><stop offset="1" stop-color="#FDA617"/></linearGradient></defs>${RAYS.map(([a,r0,r1],i)=>{const t=a*Math.PI/180,rm=(r0+r1)/2,cx=(50+rm*Math.cos(t)).toFixed(2),cy=(52.1+rm*Math.sin(t)).toFixed(2),L=r1-r0+4.4;return`<rect class="ray" style="--i:${i}" x="${(-L/2).toFixed(2)}" y="-2.2" width="${L.toFixed(2)}" height="4.4" rx="2.2" fill="url(#${g})" transform="translate(${cx} ${cy}) rotate(${a})"/>`}).join('')}</svg>`};
 function ruru(o){
   o=o||{};const size=['sm','md','lg'].includes(o.size)?o.size:'sm',mood=MOODS.includes(o.mood)?o.mood:'idle';
-  return`<div class="ruru ruru--${size}" data-mood="${mood}" data-pose="front" data-size="${size}"${o.id?` id="${o.id}"`:''} aria-hidden="true">`+
+  return`<div class="ruru ruru--${size}" data-mood="${mood}" data-pose="front" data-size="${size}"${o.id?` id="${o.id}"`:''} role="img" aria-label="Руру">`+
     `<span class="ruru__shadow"></span>`+
     `<span class="ruru__float"><span class="ruru__pop"><span class="ruru__body">${poseHTML('front',size,true)}</span></span>${o.rays?raysSVG():''}</span>`+
     `<span class="ruru__crystal"><span class="ruru__glow"></span><img src="${SHARED}brand/ruru/ruru-crystal-512.webp" width="142" height="140" alt="" decoding="async"></span></div>`;
@@ -279,7 +279,10 @@ const topbar=(left,right)=>`<div class="topbar">${left||'<span></span>'}${right|
 const backLink=(href,text,id)=>`<a class="back"${id?` id="${id}"`:''} href="${esc(href)}">${I.back}${esc(text)}</a>`;
 /* Приветствие: крупный заголовок слева, крупный Руру справа. Без title — «Привет, Имя!» с ✎ (или «Привет!» и «Как тебя зовут?»).
    Ввод имени открывается в #name сразу под приветствием. */
+// первый вход (нет имени и знакомства ещё не было): Руру представляется, ввод имени открыт сразу; показывается один раз (uroki:met)
+const introNow=()=>!getName()&&!LS.get('met');
 const greetHead=()=>{const nm=getName();
+  if(!nm&&introNow())return`<h1 class="g-bub" id="g-intro">Привет! Я&nbsp;Руру.<br>Давай учиться вместе!</h1>`;
   return nm?`<h1 class="g-h">Привет, ${esc(nm)}!<button type="button" class="g-edit" id="g-edit" aria-label="Сменить имя">${I.pen}</button></h1>`
     :`<h1 class="g-h">Привет!</h1><button type="button" class="g-ask" id="g-edit">Как тебя зовут?</button>`};
 const greetTxt=o=>(o.title?`<h1 class="g-h">${o.title}</h1>`:greetHead())+(o.text?`<p class="g-p">${o.text}</p>`:'');
@@ -287,14 +290,17 @@ function greet(o){o=o||{};
   return`<div class="greet"><div class="g-txt">${greetTxt(o)}</div>${ruru({size:'lg',mood:o.mood||'happy',id:o.id||'rr'})}</div><div id="name"></div>`}
 // o — те же параметры, что у greet (text может быть функцией: текст пересчитывается после ввода имени); onChange — после смены имени
 function greetBind(o,onChange){
-  o=o||{};const b=$('#g-edit');if(!b)return;
-  b.onclick=()=>{
+  o=o||{};const b=$('#g-edit'),intro=$('#g-intro');if(!b&&!intro)return;
+  const open=()=>{
     const el=$('#name');if(!el)return;const nm=getName();
-    el.innerHTML=`<div class="card namecard"><b>${nm?'Новое имя':'Как тебя зовут?'}</b><span class="small muted">Имя видно только на этом телефоне и никуда не отправляется.</span><div class="row" style="flex-wrap:nowrap"><input id="nm-in" class="nmin" maxlength="20" placeholder="Имя" autocomplete="given-name" value="${esc(nm)}"><button class="btn" id="nm-ok" type="button">Готово</button></div></div>`;
+    el.innerHTML=`<div class="card namecard"><b>${nm?'Новое имя':intro?'А тебя как зовут?':'Как тебя зовут?'}</b><span class="small muted">Имя видно только на этом телефоне и никуда не отправляется.</span><div class="row" style="flex-wrap:nowrap"><input id="nm-in" class="nmin" maxlength="20" placeholder="Имя" autocomplete="given-name" value="${esc(nm)}"><button class="btn" id="nm-ok" type="button">Готово</button></div></div>`;
     const inp=$('#nm-in'),close=()=>{el.innerHTML=''},done=()=>{const v=inp.value.trim();if(v)setName(v);close();
       const g=$('.greet .g-txt');if(g){const t=typeof o.text==='function'?o.text():o.text;g.innerHTML=greetTxt(Object.assign({},o,{text:t}));greetBind(o,onChange)}onChange&&onChange()};
-    $('#nm-ok').onclick=done;inp.onkeydown=e=>{if(e.key==='Enter')done();if(e.key==='Escape')close()};inp.focus();
+    $('#nm-ok').onclick=done;inp.onkeydown=e=>{if(e.key==='Enter')done();if(e.key==='Escape')close()};
+    if(!intro||matchMedia('(pointer:fine)').matches)inp.focus({preventScroll:!!intro}); // при знакомстве на телефоне клавиатуру сами не открываем
   };
+  if(b)b.onclick=open;
+  if(intro){LS.set('met','1');open()}
 }
 /* Карточка темы цвета предмета. o: {subj:'s-ma'|'s-ru', icon, sub, title, meta, art, href, h:'h1'|'h2', attrs, extra} */
 function topicCard(o){
@@ -305,6 +311,10 @@ function topicCard(o){
 // шапка урока: «закрыть» слева, предмет по центру, под ним полоса и счётчик
 const lessonTop=(subj,i,N,cnt)=>`<div class="ltop"><button type="button" class="iconbtn cbtn" id="quit" aria-label="Выйти из урока">${I.x}</button><span class="lsubj">${esc(subj)}</span><div class="lprog"><div class="pbar"><i style="width:${i/N*100}%"></i></div><span class="cnt">${cnt||`${i+1} из ${N}`}</span></div></div>`;
 // вердикт в панели проверки: верно — зелёный значок, ошибка — Руру «ой»
+// итог: строка под заголовком (на низких экранах скрывается стилями)
+// реплика Руру в подсказке «Что нужно сделать?» — от первого лица
+const hintSay=t=>{t=String(t||'');return'Я подскажу: '+(t?t[0].toLowerCase()+t.slice(1):'')};
+const proud=()=>{const nm=getName();return`<p class="f-proud">${nm?esc(nm)+', Руру':'Руру'} тобой гордится!</p>`};
 const verdict=(ok,text)=>ok?`<div class="verdict"><span class="vbadge">${I.ok}</span><span class="v">${text}</span></div>`:`<div class="verdict is-oops">${ruru({size:'md',mood:'oops'})}<span class="v">${text}</span></div>`;
 
 /* Нижний «док»: меню вкладок и панель проверки закреплены снизу. Их настоящая высота (вместе с полосой «домой»)
@@ -323,5 +333,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 window.U={LS,getJ,setJ,TAG,link,track,ev,initGC,logDay,streak,activeToday,setStars,starsOf,totalStars,getName,setName,
   TTS,voiceOn,autoSpeakOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameUI,hello,dayKey,
-  ruru,ruruMood,ruruLook,ruruPose,chips,topbar,backLink,greet,greetBind,topicCard,lessonTop,verdict};
+  ruru,ruruMood,ruruLook,ruruPose,chips,topbar,backLink,greet,greetBind,topicCard,lessonTop,verdict,proud,hintSay};
 })();
