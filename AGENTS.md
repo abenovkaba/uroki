@@ -19,7 +19,7 @@
 
 ```
 index.html          главная: выбор класса
-{класс}/{тема}/     тема: index.html, app.js, style.css, data.json  (2/chasy, 2/sostav-slova)
+{класс}/{тема}/     тема: index.html, app.js, style.css, data.json  (2/chasy, 2/sostav-slova, 2/kazakh)
 {класс}/index.html  темы класса по предметам
 shared/             общая оболочка: shell.js (объект U), shell.css, config.js
 tools/              check-*.js, hooks/pre-commit, install-skills.sh

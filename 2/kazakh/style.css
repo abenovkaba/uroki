@@ -1,0 +1,104 @@
+/* «Қазақ тілі» · Жаңа сөздер. Оболочка, кнопки, варианты (.opt), панель проверки, итог — из /shared/shell.css.
+   Цвет предмета (лаймовый) — только в карточке темы; внутри заданий — общие цвета выбора / верно / ошибка. */
+
+/* ---------- путь: последний урок и разделы ---------- */
+.kz-today{display:flex;flex-direction:column;gap:6px}
+.kz-tl{font-family:var(--f-display);font-weight:800;font-size:1.35rem;line-height:1.2;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
+.kz-tl b{font-weight:900;color:var(--ink)}
+.kz-today .btn{margin-top:8px}
+.kz-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.92rem;font-weight:600}
+.kz-meta .stars{display:inline-flex;gap:2px}
+.kz-meta .stars svg{width:16px;height:16px}
+.kz-h{font-size:1.35rem;line-height:1.2;margin:8px 0 0;text-wrap:balance}
+.kz-hint{font-size:.95rem;margin:0}
+.kz-secs{display:flex;flex-direction:column;gap:10px}
+.kz-sec{border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1);overflow:hidden}
+.kz-sh{display:grid;grid-template-columns:36px 1fr auto 22px;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;border:0;background:none;text-align:left;color:var(--ink);font-family:var(--f-display);font-weight:800;font-size:1.05rem;line-height:1.2;cursor:pointer}
+.kz-sh svg{width:22px;height:22px;color:var(--muted);transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.kz-sec.is-open .kz-sh svg{transform:rotate(180deg)}
+.kz-num{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--surface-3);font-size:1rem;color:var(--ink-2)}
+.kz-sn{min-width:0;overflow-wrap:anywhere}
+.kz-sc{font-family:var(--f-body);font-weight:700;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.kz-sh:focus-visible,.kz-l:focus-visible{outline:3px solid var(--sel);outline-offset:-3px}
+.kz-ls{display:flex;flex-direction:column;gap:8px;padding:2px 10px 12px}
+.kz-l{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"n t" "m m";column-gap:10px;row-gap:2px;align-items:baseline;width:100%;min-height:64px;padding:12px 14px;
+  border:2px solid transparent;border-radius:var(--r-md);background:var(--surface-2);text-align:left;color:var(--ink);font:inherit;cursor:pointer;transition:transform .12s ease-out}
+.kz-l:active:not(.is-soon){transform:translateY(2px)}
+.kz-ln{grid-area:n;font-family:var(--f-display);font-weight:900;font-size:1.05rem;white-space:nowrap}
+.kz-l .kz-name{grid-area:t;font-family:var(--f-display);font-weight:700;font-size:1.05rem;line-height:1.25;overflow-wrap:anywhere}
+.kz-l .kz-meta{grid-area:m;font-size:.85rem}
+.kz-l.is-cur{border-color:var(--sel);background:var(--sel-50)}
+.kz-l.is-soon{cursor:default;background:none;box-shadow:inset 0 0 0 2px var(--line);color:var(--muted)}
+.kz-l.is-soon .kz-ln,.kz-l.is-soon .kz-name{color:var(--muted-2)}
+
+/* ---------- повторить и словарь ---------- */
+.kz-rev{display:flex;flex-direction:column;gap:12px}
+.kz-rev h2{font-size:1.2rem;margin:0}
+.kz-rev p{margin:0}
+.kz-rev .mascotline{display:flex;align-items:center;gap:12px}
+.kz-rev .bubble{flex:1;min-width:0;padding:12px 14px;background:var(--surface-2);font-weight:600;line-height:1.35}
+.kz-weak{display:flex;flex-wrap:wrap;gap:6px}
+.kz-weak span{padding:5px 11px;border-radius:999px;background:var(--oops-50);color:var(--oops);font-weight:700;font-size:.92rem}
+.kz-cnt{color:var(--muted);font-weight:700;font-size:.95rem}
+.kz-search{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;border-radius:999px;background:var(--surface);box-shadow:var(--sh-1);color:var(--muted)}
+.kz-search svg{width:22px;height:22px;flex:none}
+.kz-search input{flex:1;min-width:0;height:54px;border:0;background:none;font:inherit;font-size:1.1rem;color:var(--ink);outline:none}
+.kz-search:focus-within{box-shadow:0 0 0 3px var(--sel),var(--sh-1)}
+.kz-search input::placeholder{color:var(--muted-2)}
+.kz-dl h3{margin:14px 4px 8px;font-size:.95rem;color:var(--ink-2);letter-spacing:-.01em}
+.kz-dr{display:flex;align-items:center;gap:10px;padding:11px 14px;margin-bottom:6px;border-radius:var(--r-sm);background:var(--surface);box-shadow:0 1px 3px rgba(90,60,30,.06)}
+.kz-dr .kz{flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere}
+.kz-dr .ru{flex:1;min-width:0;color:var(--muted);font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
+.kz-dots{display:flex;gap:3px;flex:none}
+.kz-dots i{width:6px;height:16px;border-radius:3px;background:var(--line-2)}
+.kz-dots i.f{background:var(--ok)}
+
+/* ---------- задание ---------- */
+.ds .buddy{display:flex;align-items:center;gap:12px}
+.ds .buddy .ruru{margin:-8px 0 -12px}
+.ds .buddy .qhead{flex:1;min-width:0}
+.ds .qtitle{font-family:var(--f-display);font-weight:900;font-size:1.55rem;line-height:1.15;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.kz-say{align-self:flex-start;max-width:100%;padding:12px 20px;border-radius:var(--r-md);background:var(--surface);box-shadow:var(--sh-1);font-family:var(--f-display);font-weight:800;font-size:1.5rem;line-height:1.2;overflow-wrap:anywhere}
+.kz-board{display:flex;flex-direction:column;gap:14px}
+.kz-opts{display:grid;gap:12px}
+.kz-opts .opt{text-align:left}
+.kz-intro{display:flex;flex-direction:column;align-items:center;gap:16px;padding:12px 0;text-align:center}
+.kz-big{font-family:var(--f-display);font-weight:900;font-size:clamp(2.2rem,11vw,3rem);line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere}
+.kz-tr{font-size:1.3rem;font-weight:700;color:var(--ink-2);min-height:48px;display:grid;place-items:center}
+.kz-intro .btn{min-height:48px}
+/* найди пары */
+.kz-match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kz-match .col{display:grid;gap:10px;align-content:start;min-width:0}
+.kz-match .opt{justify-content:center;text-align:center;padding:10px 8px;font-size:1rem;line-height:1.2;min-height:60px;overflow-wrap:anywhere;hyphens:auto}
+.kz-match .opt.ok::after{display:none}
+.kz-match .opt.gone{opacity:.35;box-shadow:none}
+.kz-match .opt.shake{animation:kz-shake .35s}
+@keyframes kz-shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* собери слово */
+.kz-built{display:flex;flex-wrap:wrap;gap:8px;min-height:70px;padding:10px;border-radius:var(--r-md);background:var(--surface);box-shadow:inset 0 0 0 2px var(--line);align-content:flex-start;justify-content:center}
+.kz-ph{align-self:center;color:var(--muted);font-weight:600}
+.kz-tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.kz-tile{min-width:48px;height:52px;padding:0 12px;border:0;border-radius:var(--r-sm);background:var(--surface);box-shadow:inset 0 1px 0 #fff,0 3px 0 var(--line-2),0 6px 12px -8px rgba(90,60,30,.25);font-family:var(--f-display);font-weight:800;font-size:1.4rem;color:var(--ink);cursor:pointer}
+.kz-tile:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 var(--line-2)}
+.kz-tile.used{visibility:hidden}
+.kz-built .kz-tile{background:var(--sel-50);box-shadow:inset 0 0 0 2px var(--sel)}
+/* напиши по-казахски */
+.kz-inp{width:100%;min-height:58px;padding:12px 18px;border:0;border-radius:var(--r-md);background:var(--surface);box-shadow:inset 0 0 0 2px var(--line-2);font-family:var(--f-display);font-weight:800;font-size:1.4rem;color:var(--ink);caret-color:var(--sel)}
+.kz-inp:focus{outline:none;box-shadow:inset 0 0 0 3px var(--sel)}
+.kz-inp::placeholder{color:var(--muted-2);font-weight:600}
+.kz-inp:disabled{background:var(--surface-2);color:var(--ink-2)}
+.kz-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+.kz-keys button{height:52px;border:0;border-radius:var(--r-sm);background:var(--surface);box-shadow:inset 0 1px 0 #fff,0 3px 0 var(--line-2);font-family:var(--f-display);font-weight:800;font-size:1.35rem;color:var(--ink);cursor:pointer}
+.kz-keys button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 var(--line-2)}
+.kz-keys button:disabled{opacity:.5}
+.kz-board .kz-hint{text-align:center;color:var(--muted)}
+/* ответ на панели ошибки */
+.kz-ans{display:flex;flex-direction:column;gap:2px}
+.kz-ans p{margin:0}
+.kz-ans .ansy{color:var(--muted);font-size:.95rem;font-weight:600}
+.kz-ans .anst{font-size:1.1rem;font-weight:600;color:var(--ink-2)}
+.kz-ans .anst span{color:var(--muted);margin-right:6px}
+.kz-ans .anst b{font-family:var(--f-display);font-weight:800;color:var(--ink)}
+.finish .kz-weak{justify-content:center}
+::selection{background:var(--sel-50);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.kz-match .opt.shake{animation:none}.kz-sh svg{transition:none}}
