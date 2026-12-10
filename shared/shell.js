@@ -317,6 +317,42 @@ const hintSay=t=>{t=String(t||'');return'Я подскажу: '+(t?t[0].toLowerC
 const proud=()=>{const nm=getName();return`<p class="f-proud">${nm?esc(nm)+', Руру':'Руру'} тобой гордится!</p>`};
 const verdict=(ok,text)=>ok?`<div class="verdict"><span class="vbadge">${I.ok}</span><span class="v">${text}</span></div>`:`<div class="verdict is-oops">${ruru({size:'md',mood:'oops'})}<span class="v">${text}</span></div>`;
 
+/* ---------- путь урока (разметка: .trail > карточка темы + .path > .pstep[data-lv] > .pnode + .pcard) ---------- */
+/* Фигура текущего уровня: круг и карточка сливаются как две капли — один SVG-путь:
+   дуга круга (cx,cy,R) + вогнутые скругления радиуса r + скруглённая «таблетка» x0…x1 высотой 2a.
+   Центр скругления — точка на расстоянии R+r от центра круга и a+r от центра левого торца таблетки. */
+function blob(cx,cy,R,x0,x1,a,r){
+  const px=x0+a,D=(R+r)**2-(a+r)**2,fx=(D-cx*cx+px*px)/(2*(px-cx)),fy=Math.sqrt(Math.max(0,(R+r)**2-(fx-cx)**2));
+  const t1x=cx+R*(fx-cx)/(R+r),t1y=R*fy/(R+r),t2x=px+a*(fx-px)/(a+r),t2y=a*fy/(a+r),big=t1x>cx?1:0,n=v=>+v.toFixed(2);
+  const body=`A${n(a)} ${n(a)} 0 0 1 ${n(px)} ${n(cy-a)}L${n(x1-a)} ${n(cy-a)}A${n(a)} ${n(a)} 0 0 1 ${n(x1-a)} ${n(cy+a)}L${n(px)} ${n(cy+a)}`+
+    `A${n(a)} ${n(a)} 0 0 1 ${n(t2x)} ${n(cy+t2y)}A${r} ${r} 0 0 0 ${n(t1x)} ${n(cy+t1y)}`;
+  // fill — замкнутая фигура; line — рамка без дуги круга: начинается и кончается там, где изгибы касаются круга
+  return{fill:`M${n(t2x)} ${n(cy-t2y)}${body}A${n(R)} ${n(R)} 0 ${big} 1 ${n(t1x)} ${n(cy-t1y)}A${r} ${r} 0 0 0 ${n(t2x)} ${n(cy-t2y)}Z`,
+    line:`M${n(t1x)} ${n(cy-t1y)}A${r} ${r} 0 0 0 ${n(t2x)} ${n(cy-t2y)}${body}`};
+}
+// пересчёт по ширине строки: текущий — общая голубая заливка и синяя рамка; пройденный — белая таблетка с мягким выступом к кругу
+function pathShapes(root){
+  root.querySelectorAll('.pstep.is-current,.pstep.is-done').forEach(b=>{
+    const B=b.getBoundingClientRect(),N=b.querySelector('.pnode').getBoundingClientRect(),C=b.querySelector('.pcard').getBoundingClientRect();
+    if(!B.width)return;
+    const cur=b.classList.contains('is-current'),cx=N.left-B.left+N.width/2,cy=C.top-B.top+C.height/2,xr=C.right-B.left;
+    let d;
+    // дуга фигуры идёт по внешнему краю белого зазора (3 px) вокруг круга; круг без обводки, рамка — только у изгибов и карточки
+    if(cur){const R=N.width/2+3;d=blob(cx,cy,R,cx+R-8,xr-1,C.height/2-1,16)}
+    else{const Rv=5;d=blob(C.left-B.left-1,cy,Rv,C.left-B.left,xr,C.height/2,6)}
+    let svg=b.querySelector('.pshape');
+    if(!svg){const id='pg-'+b.dataset.lv;
+      b.insertAdjacentHTML('afterbegin',`<svg class="pshape" aria-hidden="true" focusable="false">${cur?'<path class="cur"/><path class="curl"/>':`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#F6F0EB"/></linearGradient></defs><path class="done" fill="url(#${id})"/>`}</svg>`);
+      svg=b.querySelector('.pshape');b.classList.add('has-shape')}
+    svg.setAttribute('width',B.width);svg.setAttribute('height',B.height);svg.setAttribute('viewBox',`0 0 ${B.width} ${B.height}`);svg.querySelector('path').setAttribute('d',d.fill);const l=svg.querySelector('.curl');if(l)l.setAttribute('d',d.line);
+  });
+}
+// path — контейнер .path: фигуры рисуются сразу и пересчитываются при изменении ширины
+let PATHRO=null;
+function pathWatch(path){
+  if(PATHRO)PATHRO.disconnect();if(!path)return;pathShapes(path);
+  if(window.ResizeObserver){PATHRO=new ResizeObserver(()=>pathShapes(path));PATHRO.observe(path)}
+}
 /* Нижний «док»: меню вкладок и панель проверки закреплены снизу. Их настоящая высота (вместе с полосой «домой»)
    записывается в --dock на <html>, и контент получает такой же отступ снизу: последний элемент всегда виден над ними,
    а когда их нет (итог, экран без меню) — лишней пустой полосы нет. Высота пересчитывается при любом изменении панели. */
@@ -331,7 +367,7 @@ function dock(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',dock);else dock();
 
-window.U={LS,getJ,setJ,TAG,link,track,ev,initGC,logDay,streak,activeToday,setStars,starsOf,totalStars,getName,setName,
+window.U={pathWatch,LS,getJ,setJ,TAG,link,track,ev,initGC,logDay,streak,activeToday,setStars,starsOf,totalStars,getName,setName,
   TTS,voiceOn,autoSpeakOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameUI,hello,dayKey,
   ruru,ruruMood,ruruLook,ruruPose,chips,topbar,backLink,greet,greetBind,topicCard,lessonTop,verdict,proud,hintSay};
 })();
