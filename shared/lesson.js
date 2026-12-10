@@ -11,6 +11,8 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 /* ---------- разметка слова ---------- */
 const ACC='́';
 const plain=s=>s.split(ACC).join('');
+/* ударение не выводим комбинируемым знаком (в Montserrat он съезжает): ударная буква — в span.st, знак рисует CSS */
+const accent=s=>s.replace(/(.)\u0301/g,'<span class="st">$1</span>');
 /* word — слово со знаками ударения (´ после ударной гласной); o.gap — позиция пропуска в строке word (как i в data.json, знаки ударения считаются),
    o.fill — буква в пропуске, o.state — '' | 'ok' | 'bad'; o.stress — подсветить ударную гласную
    (в слове из одного слога — единственную), o.hl — номера букв, которые подсветить вместо ударной */
@@ -19,11 +21,13 @@ function mark(word,o){
   const only=o.stress&&!word.includes(ACC)&&!word.includes('ё')&&(word.match(/[аеёиоуыэюя]/gi)||[]).length===1;
   for(let i=0;i<word.length;i++){
     const ch=word[i];if(ch===ACC)continue;
-    const st=word[i+1]===ACC||ch==='ё',acc=st&&ch!=='ё'&&(o.accents||o.stress)?ACC:'';
-    const hl=o.hl?o.hl.includes(n):o.stress&&(st||only&&/[аеёиоуыэюя]/i.test(ch));
+    const one=only&&/[аеиоуыэюя]/i.test(ch),st=word[i+1]===ACC||ch==='ё'||one;
+    const acc=st&&ch!=='ё'&&(o.accents||o.stress);
+    const hl=o.hl?o.hl.includes(n):o.stress&&st;
+    const cls=[hl?'m-stress':'',acc?'st':''].join(' ').trim();
     if(o.gap===i)h+=`<span class="m-gap ${o.fill?'is-filled':''} ${o.state||''}">${o.fill?esc(o.fill):'<span class="sr">пропуск</span>'}</span>`;
-    else if(hl)h+=`<span class="m-stress">${esc(ch)}${acc}</span>`;
-    else h+=esc(ch)+acc;
+    else if(cls)h+=`<span class="${cls}">${esc(ch)}</span>`;
+    else h+=esc(ch);
     n++;
   }
   return`<span class="m-word">${h}</span>`;
@@ -110,5 +114,5 @@ function lesson(o){
   }
   next();
 }
-Object.assign(U,{lesson,choice,mark,build,shuffle,plain});
+Object.assign(U,{lesson,choice,mark,build,shuffle,plain,accent});
 })();

@@ -14,6 +14,10 @@
 .m-stress{color:var(--math);background:var(--math-50);border-radius:8px;padding:0 .04em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
+/* знак ударения над буквой (вместо U+0301) */
+.st{position:relative}
+.st::after{content:"";position:absolute;left:50%;top:.14em;width:.1em;height:.24em;margin-left:-.03em;border-radius:.1em;background:currentColor;transform:rotate(38deg)}
+
 /* выбор */
 .ch{display:flex;flex-direction:column;gap:12px}
 .ds .ch .opt{width:100%;text-align:center}

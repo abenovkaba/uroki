@@ -2,7 +2,7 @@
    Слова — data.json, движок и типы заданий — /shared/lesson.js. Правило — как в учебнике (стр. 62 и 124). */
 (function(){
 "use strict";
-const {$,esc,I,mark,plain,shuffle}=U;
+const {$,esc,I,mark,plain,shuffle,accent}=U;
 const TOPIC={grade:'2',id:'proverka'};
 const ev=(...a)=>U.ev(TOPIC,...a);
 const app=()=>$('#app');
@@ -45,7 +45,7 @@ function renderPath(){
   <div class="path">${sec.levels.map((l,i)=>{const s=S.lv[id(l)]||{},c=l===cur?'is-current':s.runs?'is-done':'is-open';
     return`<button type="button" class="pstep ${c}" data-lv="${sec.key}-${l.k}" data-k="${l.k}"><span class="pnode">${l===cur?PLAY:s.runs?I.ok:i+1}</span><span class="pcard"><span class="p-name">${l.name}</span>${s.runs?U.starRow(s.stars,3):''}</span></button>`}).join('')}</div>
   </div>
-  <div class="card rule"><h2>Правило</h2>${sec.rule}</div>`;
+  <div class="card rule"><h2>Правило</h2>${accent(sec.rule)}</div>`;
   app().querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{SEC=+b.dataset.sec;const y=scrollY;renderPath();scrollTo(0,y)});
   app().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>start(sec,sec.levels.find(l=>l.k===b.dataset.k)));
   U.greetBind({text:greetText},renderPath);
@@ -88,14 +88,16 @@ function options(w){
   return shuffle(o);
 }
 function whyWrong(item,id){
-  const w=item.word,t=`«${esc(w[id])}»`;
+  const w=item.word,t=`«${accent(esc(w[id]))}»`;
   if(item.sec==='consonants'){
-    if(id==='same')return w.why||`В слове ${t} после этой буквы снова не гласный: на слух всё так же непонятно.`;
+    if(id==='same')return w.why?accent(w.why):`${t} — здесь после этой буквы снова не гласный: на слух всё так же непонятно.`;
     return`${t} — похожее, но другое слово. Им проверять нельзя.`;
   }
-  if(id==='same')return`В слове ${t} эта гласная опять без ударения. Нужно слово, где она ударная.`;
+  if(id==='same')return`${t} — здесь эта гласная опять без ударения. Нужно слово, где она ударная.`;
   return`${t} только звучит похоже. Это слово с другим корнем, им проверять нельзя.`;
 }
+// после ошибки Руру объясняет, показывает верное слово и ведёт к букве
+const wrongPick=(item,id,lead)=>({ok:false,why:`${lead||''}${whyWrong(item,id)}<br>Проверочное слово — ${checkWord(item.word,item.sec)}`,then:stepLetter});
 const askText=item=>item.sec==='vowels'?'Какое слово поможет проверить гласную?':'Какое слово поможет проверить согласную?';
 const rightText=item=>item.sec==='vowels'?'Здесь гласная под ударением — её слышно.':'Здесь после согласной стоит гласный — её слышно.';
 // проверочное слово выбрано: показываем его (ударение подсвечивает букву) и переходим к букве
@@ -109,7 +111,7 @@ function wordStep(item,api,off){
   const box=api.board.querySelector('.pick');let sel=null;
   const c=U.choice(box,opts.map(o=>({id:o.id,html:mark(o.t,{accents:true}),off:off.includes(o.id)})),id=>{sel=id;
     api.check(()=>{c.show('check',sel);
-      return sel==='check'?proven(item):{ok:false,why:whyWrong(item,sel),then:(it,a)=>wordStep(it,a,off.concat(sel))}})});
+      return sel==='check'?proven(item):wrongPick(item,sel)})});
 }
 // слово «выбирает» Руру, ребёнок соглашается или поправляет
 function stepRuru(item,api){
@@ -123,8 +125,7 @@ function stepRuru(item,api){
     api.board.querySelectorAll('[data-yes]').forEach(x=>x.disabled=true);
     $('#checkbar').hidden=false;
     if(id==='check')api.say(right?proven(item):{ok:false,why:`Это слово подходит. ${checkWord(w,item.sec)}<br>${rightText(item)}`,then:stepLetter});
-    else{const then=(it,a)=>wordStep(it,a,[id]);
-      api.say(right?{ok:true,title:'Точно, спасибо!',why:whyWrong(item,id)+' Выбери верное слово.',then}:{ok:false,why:'Здесь я ошибся. '+whyWrong(item,id),then})}
+    else api.say(right?{ok:true,title:'Точно, спасибо!',why:whyWrong(item,id)+' Выбери верное слово.',then:(it,a)=>wordStep(it,a,[id])}:wrongPick(item,id,'Здесь я ошибся. '));
   });
 }
 function stepProof(item,api){item.ruru&&!item.again?stepRuru(item,api):wordStep(item,api,[])}
