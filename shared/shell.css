@@ -529,3 +529,4 @@ nav.tabs button[aria-current="page"]{color:var(--accent);border-color:var(--acce
 /* меню вкладок: колонки поровну, сколько бы вкладок ни было */
 .ds nav.tabs .in{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 @media (max-width:374px){.ds nav.tabs button{font-size:.72rem;letter-spacing:-.01em}.ds nav.tabs{padding-left:4px;padding-right:4px}.ds nav.tabs .in{gap:2px}}
+.ds .topic.grade .t-sub{white-space:normal;line-height:1.3}
