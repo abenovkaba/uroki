@@ -108,7 +108,7 @@ function initGC(){try{if(!window.MODO_GC||GC.init)return;GC.init=true;const sc=d
   sc.onload=()=>{try{GC.ready=true;GC.q.splice(0).forEach(p=>window.goatcounter.count({path:p,event:true}))}catch(e){}};sc.onerror=()=>{GC.q.length=0};document.head.appendChild(sc)}catch(e){}}
 const scopeL=l=>l.kind==='topic'?'lesson-'+l.s:l.kind==='err'?'errors':'test/'+(l.subj||'full');
 const scopeE=e=>e.v==='mix'?(e.subj||'full'):'variant';
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}SH.setStars('modo',totalStars());scheduleCloud();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}SH.setStars('modo',totalStars());}
 const totalStars=()=>Object.values(S.stars||{}).reduce((a,b)=>a+(+b||0),0);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function dayKey(off){const d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -120,11 +120,10 @@ function record(o,ok){if(!o.id||o.gen)return;const a=S.ans[o.id]||{t:0,ok:false,
 const nkey=(s,t)=>s+'|'+t;
 const starsOf=(s,t)=>S.stars[nkey(s,t)]||0;
 
-/* ---------- облачное сохранение (db) + незаконченные занятия ---------- */
+/* ---------- незаконченные занятия ---------- */
 let S_CUR=null;try{S_CUR=JSON.parse(localStorage.getItem(CUR_KEY)||'null');
   if(!S_CUR&&MIGR==='first'){S_CUR=JSON.parse(localStorage.getItem(OLD_CUR)||'null');if(S_CUR)localStorage.setItem(CUR_KEY,JSON.stringify(S_CUR))}}catch(e){} // незаконченное занятие — только при первом переносе
 const DEV=(()=>{try{let d=localStorage.getItem('uroki:modo-dev')||localStorage.getItem('modo4-dev');if(!d)d=Math.random().toString(36).slice(2,8);localStorage.setItem('uroki:modo-dev',d);return d}catch(e){return'x'+Math.random().toString(36).slice(2,6)}})();
-const CLOUD={ref:null,state:'wait',busy:false,dirty:false,timer:null};
 function mergeS(a,b){
   if(!b)return a;const o=Object.assign({},b,a),mx=(x,y)=>Math.max(x||0,y||0);
   o.ans={...(b.ans||{})};for(const[k,v]of Object.entries(a.ans||{})){const w=o.ans[k];o.ans[k]=!w||v.t>=w.t?{...v,ever:v.ever||!!(w&&w.ever)}:{...w,ever:w.ever||v.ever}}
@@ -137,43 +136,9 @@ function mergeS(a,b){
   const H=new Map();[...(b.hist||[]),...(a.hist||[])].forEach(h=>H.set(h.id,h));o.hist=[...H.values()].sort((x,y)=>x.t-y.t).slice(-400);
   o.sound=a.sound;o.goal=a.goal;o.name=a.name||b.name||'';return o;
 }
-function scheduleCloud(){if(!CLOUD.ref)return;CLOUD.dirty=true;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(pushCloud,1500);}
-async function pushCloud(){
-  if(!CLOUD.ref||CLOUD.busy||!CLOUD.dirty)return;CLOUD.busy=true;CLOUD.dirty=false;
-  try{await CLOUD.ref.set({state:JSON.stringify(S),cur:S_CUR?JSON.stringify(S_CUR):'',updatedAt:new Date().toISOString(),device:DEV});CLOUD.state='cloud';}
-  catch(e){const c=e&&e.code;if(c==='invalid_argument'||c==='revoked'||c==='not_granted'||c==='quota_exceeded'){CLOUD.state='readonly';CLOUD.ref=null}else{CLOUD.dirty=true}}
-  finally{CLOUD.busy=false;if(CLOUD.dirty&&CLOUD.ref)CLOUD.timer=setTimeout(pushCloud,4000);updSync();}
-}
-async function initCloud(){
-  let to;
-  try{
-    to=setTimeout(()=>{if(CLOUD.state==='wait'){CLOUD.state='local';updSync()}},10000);
-    const db=window.claude&&window.claude.use?await window.claude.use('db'):null;
-    const user=window.claude&&window.claude.use?await window.claude.use('user'):null;
-    const uid=user?await user.id():null,owner=user?!!(await user.isOwner()):false;
-    if(!db||!uid){clearTimeout(to);CLOUD.state='local';updSync();if(!L&&!(exam&&!exam.done))go(tab);return;}
-    const ref=db.doc('data/users/'+uid+'/modo'),snap=await ref.get();clearTimeout(to);
-    let remote='';
-    if(snap.exists){const d=snap.data()||{};remote=d.state||'';try{S=mergeS(S,JSON.parse(d.state))}catch(e){}
-      if(!S_CUR&&d.cur){try{S_CUR=JSON.parse(d.cur)}catch(e){}}
-      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-    CLOUD.ref=ref;CLOUD.state='cloud';
-    if(remote!==JSON.stringify(S)){CLOUD.dirty=true;pushCloud();}
-    updSync();
-    if(!L&&!(exam&&!exam.done))go(tab);
-  }catch(e){clearTimeout(to);CLOUD.state='local';updSync();}
-}
-const SYNC_TXT={
-  wait:['Проверяю облако…','muted'],
-  cloud:['Прогресс сохраняется в твоём личном облаке. Его видишь только ты — на любом устройстве, где открыт твой аккаунт Claude.','ok'],
-  readonly:['Прогресс сохраняется в этом браузере. У других ребят — свой прогресс, он не смешивается.','muted'],
-  local:['Прогресс сохраняется в этом браузере, у каждого свой. Чтобы он сохранялся в облаке и был виден на других устройствах, открой тренажёр, войдя в аккаунт Claude.','muted']
-};
-function syncHTML(){const[t,c]=SYNC_TXT[CLOUD.state]||SYNC_TXT.local;return`<div class="sync ${c}" id="sync">${I.cloud}<span>${t}</span></div>`}
-function updSync(){const el=$('#sync');if(el)el.outerHTML=syncHTML();}
 const itemDesc=o=>o.gen?{g:{s:o.s,topic:o.topic,q:o.q}}:{id:o.id};
 const itemFrom=d=>d.id?BY[d.id]:Object.assign({gen:true,id:null,texts:[]},d.g);
-function setCur(c){S_CUR=c;try{c?localStorage.setItem(CUR_KEY,JSON.stringify(c)):localStorage.removeItem(CUR_KEY)}catch(e){}scheduleCloud();}
+function setCur(c){S_CUR=c;try{c?localStorage.setItem(CUR_KEY,JSON.stringify(c)):localStorage.removeItem(CUR_KEY)}catch(e){}}
 function saveLessonCur(){const l=L;if(!l||!l.queue||!l.queue.length)return;
   setCur({type:'lesson',at:Date.now(),title:l.title,done:l.done,total:l.total,L:{kind:l.kind,s:l.s,t:l.t,title:l.title,requeue:l.requeue,back:l.back,subj:l.subj,total:l.total,done:l.done,xp:l.xp,combo:l.combo,maxCombo:l.maxCombo,wrong:l.wrong,results:l.results,el:Date.now()-l.start,queue:l.queue.map(itemDesc),items:l.items?l.items.map(itemDesc):null,fw:[...l.firstWrong].map(exKey)}});}
 function saveExamCur(){const ex=exam;if(!ex||ex.done)return;
@@ -356,7 +321,6 @@ const I={
  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
  bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>',
- cloud:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4 4 0 0 1 0 8.5z"/></svg>',
  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
 };
 function goalRing(){const x=S.days[today()]||0,p=Math.min(1,x/S.goal),C=2*Math.PI*14;
@@ -400,24 +364,42 @@ function inLesson(on){document.body.classList.toggle('inlesson',on);$('#nav').hi
 /* ---------- PATH ---------- */
 function recommended(){for(const u of UNITS)for(const t of u.t)if(starsOf(u.s,t)<1)return nkey(u.s,t);
   let best=null,min=9;for(const u of UNITS)for(const t of u.t){const s=starsOf(u.s,t);if(s<min){min=s;best=nkey(u.s,t)}}return min<3?best:null}
-const OFF=[0,44,66,44,0,-44,-66,-44];
+/* Путь — как в «Часах»: переключатель разделов, шапка раздела цвета предмета, таблетки на линии. */
+// короткие названия на пути (полное — в листе темы и в aria-label)
+const SHORT={'Поступки и черты героя':'Поступки героя','Главная мысль и вывод':'Главная мысль','Факт, мнение, предположение':'Факт и мнение','Для чего написан текст':'Цель текста','Два текста вместе':'Два текста',
+  'Разряды многозначного числа':'Разряды числа','Единицы измерения':'Единицы','Доли на рисунке':'Доли','Цена, количество, стоимость':'Цена и стоимость','Площадь сложной фигуры':'Сложная площадь','Клетки и координаты':'Координаты',
+  'Столбчатая диаграмма':'Диаграмма','Задачи на движение':'Движение','Совместная работа':'Работа вместе','Сколько вариантов':'Варианты','Упаковки и остаток':'Остаток',
+  'Как изучают природу':'Наблюдения','Организм человека':'Тело человека','Полезные ископаемые':'Ископаемые','Земля и её оболочки':'Оболочки Земли','Электрическая цепь':'Ток и цепь'};
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+const SUBJCLS={read:'s-ru',math:'s-ma',sci:'s-sci'};
+let SEC=null; // выбранный раздел (только на экране, не сохраняется)
+const secOf=key=>Math.max(0,UNITS.findIndex(u=>u.t.some(t=>nkey(u.s,t)===key)));
+function curIn(u,rec){
+  const own=u.t.find(t=>nkey(u.s,t)===rec);if(own!=null)return own;
+  const fresh=u.t.find(t=>starsOf(u.s,t)<1);if(fresh!=null)return fresh;
+  const min=Math.min(...u.t.map(t=>starsOf(u.s,t)));return min<3?u.t.find(t=>starsOf(u.s,t)===min):null;
+}
 function renderPath(){
-  const rec=recommended();let k=0;
-  const tAll=UNITS.flatMap(u=>u.t.map(t=>nkey(u.s,t))),tDone=tAll.filter(k=>(S.stars[k]||0)>=1).length,dx=S.days[today()]||0;
-  app().innerHTML=SH.topbar(SH.backLink(SH.link('../'),'4 класс','back'),statsBar())+SH.greet({text:greet0()})+
-  SH.topicCard({subj:'s-wo',icon:SH.I.book,sub:'МОДО · 4 класс',title:'Тренажёр',meta:`Пройдено ${tDone} из ${tAll.length} тем · цель дня ${Math.min(dx,S.goal)}/${S.goal} XP`})+newBanner()+resumeCard()+`
-  ${UNITS.map((u,ui)=>`<section class="s-${u.s}" style="display:flex;flex-direction:column;gap:14px">
-    <div class="unit"><div><div class="eyebrow">Раздел ${ui+1} · ${SUBJ[u.s].name}</div><h2>${u.title}</h2></div><button data-rules="${u.s}">Правила</button></div>
-    <div class="path">${u.t.map(t=>{const st=starsOf(u.s,t),T=topicInfo(u.s,t),key=nkey(u.s,t),isRec=key===rec,off=OFF[k++%OFF.length];
-      const label=u.s==='read'?'':String(+t+1);
-      return`<button class="node ${st>=3?'gold':st>=1?'started':''} ${isRec?'rec':''}" id="node-${u.s}-${t}" data-node="${key}" style="transform:translateX(${off}px)">
-        <span class="disc">${isRec?'<span class="ring"></span><span class="startbub">НАЧАТЬ</span>':''}${st>=3?I.star('#fff'):(label||I.book)}</span>
-        <span class="stars">${[0,1,2].map(i=>I.star(i<st?'var(--gold)':'var(--line)')).join('')}</span>
-        <span class="nm">${esc(T.name)}</span></button>`}).join('')}</div></section>`).join('')}
-  <div class="card" style="text-align:center;align-items:center">${mascot('wow','md')}<h2>Финиш пути</h2><p class="muted">Собери 3 звезды во всех темах — получишь награду «Кубок МОДО».</p></div>`;
+  const rec=recommended();if(SEC==null)SEC=rec?secOf(rec):0;
+  const u=UNITS[SEC],cur=curIn(u,rec),done=u.t.filter(t=>starsOf(u.s,t)>=1).length,dx=S.days[today()]||0;
+  const tAll=UNITS.flatMap(x=>x.t.map(t=>nkey(x.s,t))),tDone=tAll.filter(k=>(S.stars[k]||0)>=1).length;
+  app().innerHTML=SH.topbar(SH.backLink(SH.link('../'),'4 класс','back'),statsBar())+SH.greet({text:greet0()})+newBanner()+resumeCard()+`
+  <div class="secsw scroll" role="group" aria-label="Разделы">${UNITS.map((x,i)=>`<button type="button" class="${i===SEC?'on':''}" data-sec="${i}" aria-pressed="${i===SEC}">${esc(x.title)} <span>${x.t.length}</span></button>`).join('')}</div>
+  <div class="trail s-ma">
+  ${SH.topicCard({subj:SUBJCLS[u.s],h:'h2',icon:SH.I.book,sub:SUBJ[u.s].name,title:esc(u.title),meta:`Пройдено ${done} из ${u.t.length} тем · цель дня ${Math.min(dx,S.goal)}/${S.goal} XP`,
+    extra:`<button type="button" class="t-btn" data-rules="${u.s}">Правила</button>`})}
+  <div class="path">${u.t.map((t,i)=>{const st=starsOf(u.s,t),T=topicInfo(u.s,t),isCur=t===cur,cls=isCur?'is-current':st>=1?'is-done':'is-open';
+    const node=isCur?PLAY:st>=1?SH.I.ok:`<span class="nlbl">${i+1}</span>`;
+    return`<button type="button" class="pstep ${cls}" id="node-${u.s}-${t}" data-lv="${u.s}-${t}" data-node="${nkey(u.s,t)}" aria-label="${esc(T.name)}: звёзд ${st} из 3">
+    <span class="pnode">${node}</span><span class="pcard"><span class="p-name">${esc(SHORT[T.name]||T.name)}</span>${st?SH.starRow(st,3):''}</span></button>`}).join('')}</div>
+  </div>
+  <p class="pathnote">Всего пройдено ${tDone} из ${tAll.length} тем. Собери 3 звезды во всех темах — получишь награду «Кубок МОДО».</p>`;
   app().querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>nodeSheet(...b.dataset.node.split('|')));
-  app().querySelectorAll('[data-rules]').forEach(b=>b.onclick=()=>go('rules',b.dataset.rules));bindResume();SH.greetBind({text:greet0},()=>renderPath());
-  const r=rec&&document.querySelector(`[data-node="${rec}"]`);if(r&&starsOf(...rec.split('|'))===0&&S.lessons>0)r.scrollIntoView({block:'center'});
+  app().querySelectorAll('[data-rules]').forEach(b=>b.onclick=()=>go('rules',b.dataset.rules));
+  app().querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{SEC=+b.dataset.sec;const y=window.scrollY;renderPath();window.scrollTo(0,y);const n=$(`[data-sec="${SEC}"]`);if(n)n.focus({preventScroll:true})});
+  const sw=$('.secsw'),on=sw.querySelector('.on');sw.scrollLeft=on.offsetLeft-sw.offsetLeft-(sw.clientWidth-on.offsetWidth)/2;
+  bindResume();SH.greetBind({text:greet0},()=>renderPath());
+  SH.pathWatch($('.path'));
 }
 const NEW_URL='';
 function newBanner(){if(window.MODO_PUB||!NEW_URL)return'';return`<div class="card resume"><b>Тренажёр переехал на новый адрес</b><span class="small muted">Открывай новую версию. Чтобы перенести прогресс: вкладка «Я» → «Для родителей» → резервная копия, а на новом адресе — «Восстановить».</span><a class="btn" href="${NEW_URL}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">Открыть новую версию тренажёра</a><span class="small" style="word-break:break-all;user-select:all">${NEW_URL}</span></div>`}
@@ -442,10 +424,10 @@ function greet0(){const d=S.days[today()]||0,st=streak();
 function nodeSheet(s,t){
   const T=topicInfo(s,t),st=starsOf(s,t),sc=document.createElement('div');sc.className='scrim';
   sc.innerHTML=`<div class="sheet s-${s}" role="dialog" aria-label="${esc(T.name)}">
-    <div class="row" style="justify-content:space-between"><span class="chip">${SUBJ[s].name}</span><span class="stars" style="display:flex;gap:3px">${[0,1,2].map(i=>`<span style="width:22px;display:inline-block">${I.star(i<st?'var(--gold)':'var(--line)')}</span>`).join('')}</span></div>
+    <div class="row between"><span class="chip subj">${SUBJ[s].name}</span>${SH.starRow(st,3)}</div>
     <h2>${esc(T.name)}</h2>
     <p class="muted">${st>=3?'Тема освоена! Повторение тоже даёт XP.':`Уровень ${st} из 3. Пройди урок, чтобы получить звезду.`}${s==='math'?' В уроке будут задачи с новыми числами.':''}</p>
-    <button class="btn sub wide" id="sh-go">${st?'Урок · +XP':'Начать урок'}</button>
+    <button class="btn wide" id="sh-go">${st?'Урок · +XP':'Начать урок'}</button>
     <button class="btn ghost wide" id="sh-tip">Правило</button>
     <button class="btn ghost wide" id="sh-x">Закрыть</button></div>`;
   document.body.appendChild(sc);
@@ -457,10 +439,10 @@ function nodeSheet(s,t){
 
 /* ---------- RULES ---------- */
 function renderRules(s){s=s||'math';
-  app().innerHTML=`<div class="row" style="justify-content:space-between"><h1>Правила</h1><button class="btn ghost" id="r-back" style="padding:8px 14px">Назад</button></div>
-  <div class="seg">${SK.map(k=>`<button class="s-${k}" data-ls="${k}" aria-pressed="${k===s}">${SUBJ[k].name}</button>`).join('')}</div>
+  app().innerHTML=SH.topbar('<h1 class="brand">Правила</h1>','<button type="button" class="btn ghost slim" id="r-back">Назад</button>')+`
+  <div class="secsw" role="group" aria-label="Предмет">${SK.map(k=>`<button type="button" class="s-${k} ${k===s?'on':''}" data-ls="${k}" aria-pressed="${k===s}">${SUBJ[k].name}</button>`).join('')}</div>
   <div class="pick s-${s}">${topicList(s).map((t,i)=>{const T=topicInfo(s,t);return`<details class="mtopic"><summary><span class="tn">${s==='read'?i+1:+t+1}</span><span>${esc(T.name)}</span></summary>
-   <div class="lesson"><div class="rule"><span class="lbl">Правило</span>${T.rule}</div><div class="ex"><span class="lbl">Пример</span>${T.ex}</div><div class="trap"><span class="lbl">Ловушка</span>${T.trap}</div><button class="btn sub" data-tt="${t}">Урок по теме</button></div></details>`}).join('')}</div>`;
+   <div class="lesson"><div class="rule"><span class="lbl">Правило</span>${T.rule}</div><div class="ex"><span class="lbl">Пример</span>${T.ex}</div><div class="trap"><span class="lbl">Ловушка</span>${T.trap}</div><button class="btn" data-tt="${t}">Урок по теме</button></div></details>`}).join('')}</div>`;
   $('#r-back').onclick=()=>go('path');
   app().querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>renderRules(b.dataset.ls));
   app().querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>startTopicLesson(s,b.dataset.tt));
@@ -566,7 +548,7 @@ function showTip(s,t,thenStart){
   <div class="tip s-${s}"><div class="mascotline">${mascot('happy')}<div class="bubble">${thenStart?'Новая тема! Сначала короткое правило.':'Вот правило этой темы.'}</div></div>
    <h1>${esc(T.name)}</h1>
    <div class="rule"><span class="lbl">Правило</span>${T.rule}</div><div class="ex"><span class="lbl">Пример</span>${T.ex}</div><div class="trap"><span class="lbl">Ловушка</span>${T.trap}</div>
-   <button class="btn sub wide" id="tp-go">${thenStart?'Понятно, начинаем!':'Начать урок'}</button></div>`;
+   <button class="btn wide" id="tp-go">${thenStart?'Понятно, начинаем!':'Начать урок'}</button></div>`;
   $('#tp-x').onclick=()=>go('path');
   $('#tp-go').onclick=()=>{S.tips[nkey(s,t)]=1;save();if(thenStart)runLesson(L);else startTopicLesson(s,t)};
 }
@@ -578,6 +560,7 @@ function buildTopicItems(s,t){
   return it;
 }
 function startTopicLesson(s,t){
+  SEC=secOf(nkey(s,t));
   L={kind:'topic',s,t,title:topicInfo(s,t).name,queue:buildTopicItems(s,t),requeue:true};
   if(!S.tips[nkey(s,t)])showTip(s,t,true);else runLesson(L);
 }
@@ -607,16 +590,16 @@ function renderItem(){
   const tk=o.texts.map(t=>o.v+'-'+t.n).join(','),openText=tk!==l.lastText;l.lastText=tk;
   app().innerHTML=`${SH.lessonTop(SUBJ[o.s].name,l.done,l.total||1,`${Math.min(l.done+1,l.total)} из ${l.total}`)}
   <div class="s-${o.s}" style="display:flex;flex-direction:column;gap:14px">
-    <div class="row" style="justify-content:space-between"><span class="chip">${SUBJ[o.s].name} · ${esc(T.name)}</span>${l.combo>=2?`<span class="combo">${SH.I.fire}${l.combo}</span>`:''}${again?'<span class="retry">Ещё раз</span>':o.gen?'<span class="chip" style="background:var(--goldbg);color:var(--gold)">новая задача</span>':''}</div>
+    <div class="row between"><span class="chip subj">${SUBJ[o.s].name} · ${esc(T.name)}</span>${l.combo>=2?`<span class="combo">${SH.I.fire}${l.combo}</span>`:''}${again?'<span class="retry">Ещё раз</span>':o.gen?'<span class="chip fresh">новая задача</span>':''}</div>
     ${qBody(o,openText)}
-    <div class="opts">${['A','B','C','D'].map(k=>`<button class="opt" id="opt-${k}" data-l="${k}"><span class="L">${k}</span><span>${esc(q.opts[k])}</span></button>`).join('')}</div>
-    <button class="btn ghost hintbtn" id="l-tip"><span style="width:18px;display:inline-grid">${I.bulb}</span><span id="l-tipt">Подсказка</span></button>
+    <div class="opts">${['A','B','C','D'].map(k=>`<button class="opt" id="opt-${k}" data-l="${k}" aria-pressed="false"><span class="L">${k}</span><span>${esc(q.opts[k])}</span></button>`).join('')}</div>
+    <button class="btn ghost hintbtn" id="l-tip">${I.bulb}<span id="l-tipt">Подсказка</span></button>
     <div id="tipbox"></div>
   </div>`;
   const cb=$('#checkbar');cb.hidden=false;cb.className='checkbar s-'+o.s;
   $('#checkin').innerHTML=`<button class="btn okb wide" id="l-check" disabled>Проверить</button>`;
   l.sel=null;l.checked=false;l.hint=0;
-  app().querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(l.checked)return;l.sel=b.dataset.l;app().querySelectorAll('.opt').forEach(x=>x.classList.toggle('sel',x===b));$('#l-check').disabled=false;});
+  app().querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(l.checked)return;l.sel=b.dataset.l;app().querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#l-check').disabled=false;});
   $('#l-check').onclick=check;
   $('#quit').onclick=quitLesson;
   $('#l-tip').onclick=()=>{l.hint++;$('#tipbox').innerHTML=hintHTML(o,l.hint);if(l.hint>=2)$('#l-tip').remove();else $('#l-tipt').textContent='Показать решение';};
@@ -626,7 +609,7 @@ const PRAISE0=['Отлично!','Верно!','Супер!','Так держа�
 const PRAISEL=()=>NAME()?PRAISE0.concat([NAME()+', отлично!',NAME()+', получилось!']):PRAISE0;
 function check(){
   const l=L,o=l.queue[0],q=o.q,ok=l.sel===q.a;l.checked=true;
-  app().querySelectorAll('.opt').forEach(b=>{b.disabled=true;b.classList.remove('sel');if(b.dataset.l===q.a)b.classList.add('ok');else if(b.dataset.l===l.sel&&!ok)b.classList.add('bad');});
+  app().querySelectorAll('.opt').forEach(b=>{b.disabled=true;b.removeAttribute('aria-pressed');if(b.dataset.l===q.a)b.classList.add('ok');else if(b.dataset.l===l.sel&&!ok)b.classList.add('bad');});
   const tb=$('#l-tip');if(tb)tb.remove();
   record(o,ok);
   let gain=0;
@@ -634,7 +617,7 @@ function check(){
   else{l.combo=0;l.wrong++;if(!l.firstWrong.has(o))l.firstWrong.add(o);sBad();}
   l.results.push(ok);countQ(1);save();
   const T=topicInfo(o.s,o.topic),cb=$('#checkbar');cb.className='checkbar '+(ok?'ok':'bad');
-  $('#checkin').innerHTML=`${SH.verdict(ok,ok?esc(pick(PRAISEL()))+(l.combo>=3?' '+l.combo+' подряд!':''):'Давай посмотрим вместе')}${ok?`<div class="small" style="font-weight:800;color:var(--gold)">+${gain} XP</div>`:`<div class="v ans">Правильный ответ: ${q.a}</div>`}
+  $('#checkin').innerHTML=`${SH.verdict(ok,ok?esc(pick(PRAISEL()))+(l.combo>=3?' '+l.combo+' подряд!':''):'Давай посмотрим вместе')}${ok?`<div class="xp-line">+${gain} XP</div>`:`<div class="v ans">Правильный ответ: ${q.a}</div>`}
    ${ok?`<div class="why">${esc(q.why)}</div>`:solutionHTML(o)}
    ${ok?'':`<div class="rulebox"><span class="lbl">Правило</span>${T.rule}</div>${l.requeue?'<div class="small muted">Эта задача вернётся в конце урока.</div>':''}`}
    <button class="btn wide" id="l-next">Дальше</button>`;
@@ -675,13 +658,13 @@ function finishLesson(early){
     ${score?`<div class="score">${score.ok} / ${score.n}</div><p class="muted">${!early?(score.ok/score.n>=.9?'Это отлично — пятёрка!':score.ok/score.n>=.76?'Это четвёрка! Почти пятёрка.':score.ok/score.n>=.5?'Это тройка. Пройди уроки по темам с ошибками.':'Начни с уроков на «Пути» — правила помогут.'):''}</p>`:''}
     ${starMsg?`<p><b>${esc(starMsg)}</b></p>`:''}
     <div class="tiles">
-      <div class="tile" style="--tc:var(--gold)"><span class="h">Опыт</span><span class="b">+${xp}</span></div>
-      <div class="tile" style="--tc:var(--ok)"><span class="h">Точность</span><span class="b">${acc}%</span></div>
-      <div class="tile" style="--tc:var(--fire)"><span class="h">Серия</span><span class="b">${streak()}</span></div>
+      <div class="tile"><span class="gem">${I.gem}</span><span class="b">+${xp}</span><span class="h">опыт</span></div>
+      <div class="tile"><span class="acc">${I.check}</span><span class="b">${acc}%</span><span class="h">точность</span></div>
+      <div class="tile"><span class="fr">${SH.I.fire}</span><span class="b">${streak()}</span><span class="h">${plural(streak(),'день','дня','дней')} подряд</span></div>
     </div>
     ${l.maxCombo>=5?`<p class="small muted">Лучшая серия ответов подряд: ${l.maxCombo}</p>`:''}
   </div>
-  ${wrongItems.length?`<div class="card"><div class="eyebrow">Ошибки — уже в разделе «Ошибки»</div>${wrongItems.map(o=>`<div class="s-${o.s}"><span class="chip">${esc(topicInfo(o.s,o.topic).name)}</span><p style="margin-top:4px">${esc(o.q.q)}</p><p class="small"><b style="color:var(--ok)">${o.q.a}) ${esc(o.q.opts[o.q.a])}</b> — ${esc(o.q.why)}</p></div>`).join('<hr style="border:none;border-top:2px solid var(--line);margin:4px 0">')}</div>`:''}
+  ${wrongItems.length?`<div class="card"><div class="eyebrow">Ошибки — уже в разделе «Ошибки»</div>${wrongItems.map(o=>`<div class="wrong s-${o.s}"><span class="chip subj" style="align-self:flex-start">${esc(topicInfo(o.s,o.topic).name)}</span><p>${esc(o.q.q)}</p><p class="small"><b style="color:var(--ok)">${o.q.a}) ${esc(o.q.opts[o.q.a])}</b> — ${esc(o.q.why)}</p></div>`).join('')}</div>`:''}
   <button class="btn wide" id="f-go">Продолжить</button>`;
   sWin();checkBadges();
   $('#f-go').onclick=()=>{const b=l.back||'path';L=null;go(b)};
@@ -699,6 +682,7 @@ function buildSubj(s){
 const build50=()=>[...buildSubj('read'),...buildSubj('math'),...buildSubj('sci')];
 const SUBTEST={read:'2 текста и 10 вопросов, как в настоящей работе. Каждый раз другие тексты.',math:'20 задач — все темы по порядку. Половина задач с новыми числами.',sci:'20 заданий — все темы по порядку.'};
 let exam=null,timerId=null;
+const PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg>';
 function startTest(subj,mode){
   const list=subj?buildSubj(subj):build50(),title=subj?'Тест: '+SUBJ[subj].name.toLowerCase():'Тест из 50',subs=subj?[subj]:SK;
   if(mode==='learn')startList(list.slice(),{kind:'test',title,requeue:false,items:list,back:'test',subj});
@@ -708,19 +692,19 @@ const bestTxt=s=>{const v=s?(S.bestSub||{})[s]:S.best50,n=s?(s==='read'?10:20):5
 function renderTest(){
   if(exam&&!exam.done){renderExam();return;}
   app().innerHTML=SH.topbar('<h1 class="brand">Тесты</h1>',statsBar())+resumeCard()+`
-  <div class="card" style="gap:10px">
-    <div class="row" style="justify-content:space-between"><h2>Общий тест · 50 заданий</h2><span class="small muted">${bestTxt(null)}</span></div>
+  <div class="card">
+    <div class="row between"><h2>Общий тест · 50 заданий</h2><span class="small muted">${bestTxt(null)}</span></div>
     <p class="small muted">Как настоящая работа: 10 — чтение, 20 — математика, 20 — естествознание. Каждый раз новый набор.</p>
     <div class="grid2"><button class="btn" data-t="|learn">С проверкой</button><button class="btn ghost" data-t="|exam">Как на МОДО</button></div>
   </div>
-  <div class="eyebrow" style="margin-top:4px">Тесты по предметам</div>
-  ${SK.map(s=>`<div class="card s-${s}" style="gap:10px;border-left:6px solid var(--cu)">
-    <div class="row" style="justify-content:space-between"><h2 style="color:var(--c)">${SUBJ[s].name}</h2><span class="chip">${s==='read'?10:20} ${plural(s==='read'?10:20,'задание','задания','заданий')}</span></div>
+  <h2>Тесты по предметам</h2>
+  ${SK.map(s=>`<div class="card s-${s}">
+    <div class="row between"><h2 style="color:var(--c)">${SUBJ[s].name}</h2><span class="chip">${s==='read'?10:20} ${plural(s==='read'?10:20,'задание','задания','заданий')}</span></div>
     <p class="small muted">${SUBTEST[s]} ${bestTxt(s)}.</p>
-    <div class="grid2"><button class="btn sub" data-t="${s}|learn">С проверкой</button><button class="btn ghost" data-t="${s}|exam">Как на МОДО</button></div>
+    <div class="grid2"><button class="btn ghost" data-t="${s}|learn">С проверкой</button><button class="btn ghost" data-t="${s}|exam">Как на МОДО</button></div>
   </div>`).join('')}
   <p class="small muted"><b>С проверкой</b> — после каждого ответа видно, верно ли, есть подсказки и решение. <b>Как на МОДО</b> — ответы проверяются в конце, с таймером.</p>
-  <div class="eyebrow" style="margin-top:6px">Варианты из сборника учителя · 50 заданий</div>
+  <h2>Варианты из сборника учителя</h2><p class="small muted">По 50 заданий.</p>
   <div class="vgrid">${D.map(V=>{const r=S.full[V.v];return`<button class="vbtn ${r?'done':''}" data-v="${V.v}"><small>Вариант</small><b>${V.v}</b><small>${r?r.score+' / '+r.total:'—'}</small></button>`}).join('')}</div>`;
   app().querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const[s,m]=b.dataset.t.split('|');startTest(s||null,m)});bindResume();
   app().querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=+b.dataset.v;exam={v,subs:SK,list:ALL.filter(o=>o.v===v),i:0,a:{},start:Date.now(),done:false};track('modo-test-start/'+scopeE(exam));renderExam()});
@@ -730,21 +714,21 @@ const exKey=o=>o.id||o.q.q;
 function fmtT(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function renderExam(){
   const ex=exam,o=ex.list[ex.i],q=o.q,answered=Object.keys(ex.a).length;inLesson(false);
-  app().innerHTML=`<div class="row" style="justify-content:space-between"><button class="btn ghost" id="e-x" style="padding:8px 12px">Пауза</button><span class="small muted">${vname(ex)}</span><span class="timer" id="e-t">${fmtT(Date.now()-ex.start)}</span></div>
-  <div class="card s-${o.s}"><div class="row"><span class="chip">${SUBJ[o.s].name} · №${q.n}</span><span class="small muted">Отвечено: ${answered} / ${ex.list.length}</span></div>
+  app().innerHTML=SH.lessonTop(vname(ex),answered,ex.list.length,`${ex.i+1} из ${ex.list.length} · <span class="timer" id="e-t">${fmtT(Date.now()-ex.start)}</span>`)+`
+  <div class="s-${o.s}" style="display:flex;flex-direction:column;gap:14px"><div class="row between"><span class="chip subj">${SUBJ[o.s].name} · №${q.n}</span><span class="small muted">Отвечено: ${answered} / ${ex.list.length}</span></div>
     ${qBody(o)}
-    <div class="opts">${['A','B','C','D'].map(k=>`<button class="opt ${ex.a[exKey(o)]===k?'sel':''}" id="eo-${k}" data-l="${k}"><span class="L">${k}</span><span>${esc(q.opts[k])}</span></button>`).join('')}</div>
-    ${(()=>{const hs=(ex.h||{})[exKey(o)]||0;return`<div id="ehint" style="display:flex;flex-direction:column;gap:10px">${hs?hintHTML(o,hs):''}</div>${hs>=2?'':`<button class="btn ghost hintbtn" id="e-hint"><span style="width:18px;display:inline-grid">${I.bulb}</span>${hs?'Показать решение':'Подсказка'}</button>`}`})()}
-    <div class="grid2"><button class="btn ghost" id="e-prev" ${ex.i===0?'disabled':''}>Назад</button><button class="btn sub" id="e-next">${ex.i<ex.list.length-1?'Дальше':'Проверить'}</button></div></div>
-  <div class="card"><div class="eyebrow">Все задания</div>${ex.subs.map(s=>`<div class="s-${s}"><div class="small" style="font-weight:800;color:var(--c);margin-bottom:4px">${SUBJ[s].name}</div><div class="ngrid">${ex.list.map((x,k)=>x.s!==s?'':`<button data-j="${k}" class="${ex.a[exKey(x)]?'ans':''} ${k===ex.i?'cur':''}">${x.q.n}</button>`).join('')}</div></div>`).join('')}
-  <button class="btn" id="e-finish">Завершить и проверить</button><p class="small muted" id="e-warn"></p></div>`;
+    <div class="opts">${['A','B','C','D'].map(k=>`<button class="opt" id="eo-${k}" data-l="${k}" aria-pressed="${ex.a[exKey(o)]===k}"><span class="L">${k}</span><span>${esc(q.opts[k])}</span></button>`).join('')}</div>
+    ${(()=>{const hs=(ex.h||{})[exKey(o)]||0;return`<div id="ehint" style="display:flex;flex-direction:column;gap:10px">${hs?hintHTML(o,hs):''}</div>${hs>=2?'':`<button class="btn ghost hintbtn" id="e-hint">${I.bulb}${hs?'Показать решение':'Подсказка'}</button>`}`})()}
+    <div class="grid2"><button class="btn ghost" id="e-prev" ${ex.i===0?'disabled':''}>Назад</button><button class="btn" id="e-next">${ex.i<ex.list.length-1?'Дальше':'Проверить'}</button></div></div>
+  <div class="card"><h2>Все задания</h2>${ex.subs.map(s=>`<div class="s-${s}"><div class="small" style="font-weight:800;color:var(--c);margin-bottom:4px">${SUBJ[s].name}</div><div class="ngrid">${ex.list.map((x,k)=>x.s!==s?'':`<button data-j="${k}" class="${ex.a[exKey(x)]?'ans':''} ${k===ex.i?'cur':''}">${x.q.n}</button>`).join('')}</div></div>`).join('')}
+  <button class="btn ghost" id="e-finish">Завершить и проверить</button><p class="small muted" id="e-warn"></p></div>`;
   saveExamCur();
   clearInterval(timerId);timerId=setInterval(()=>{const t=$('#e-t');if(t)t.textContent=fmtT(Date.now()-ex.start);else clearInterval(timerId)},1000);
   app().querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ex.a[exKey(o)]=b.dataset.l;renderExam()});
   $('#e-prev').onclick=()=>{ex.i--;renderExam();window.scrollTo(0,0)};
   $('#e-next').onclick=()=>{if(ex.i<ex.list.length-1){ex.i++;renderExam();window.scrollTo(0,0)}else finishAsk()};
   app().querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ex.i=+b.dataset.j;renderExam();window.scrollTo(0,0)});
-  $('#e-finish').onclick=finishAsk;const eh=$('#e-hint');if(eh)eh.onclick=()=>{ex.h=ex.h||{};ex.h[exKey(o)]=((ex.h[exKey(o)])||0)+1;renderExam()};$('#e-x').onclick=()=>{clearInterval(timerId);go('path')};
+  $('#e-finish').onclick=finishAsk;const eh=$('#e-hint');if(eh)eh.onclick=()=>{ex.h=ex.h||{};ex.h[exKey(o)]=((ex.h[exKey(o)])||0)+1;renderExam()};const px=$('#quit');px.setAttribute('aria-label','Пауза');px.innerHTML=PAUSE;px.onclick=()=>{clearInterval(timerId);go('path')};
 }
 function finishAsk(){
   const ex=exam,left=ex.list.length-Object.keys(ex.a).length,w=$('#e-warn');
@@ -757,8 +741,8 @@ function finishAsk(){
 }
 function renderExamResult(){
   const ex=exam;
-  app().innerHTML=`<div class="finish">${SH.ruru({size:'lg',mood:'happy',id:'rr',rays:'around'})}<div class="eyebrow">${vname(ex)} · время ${fmtT(ex.time)}</div><div class="score">${ex.score} / ${ex.list.length}</div><p class="small" style="font-weight:800;color:var(--gold)">+${ex.score*5} XP</p></div>
-  <div class="grid2" style="grid-template-columns:repeat(3,1fr)">${ex.subs.map(s=>`<div class="card s-${s}" style="padding:12px;gap:4px"><span class="small" style="font-weight:800;color:var(--c)">${SUBJ[s].name}</span><span style="font-family:var(--display);font-weight:800;font-size:1.3rem">${ex.per[s][0]}/${ex.per[s][1]}</span></div>`).join('')}</div>
+  app().innerHTML=`<div class="finish">${SH.ruru({size:'lg',mood:'happy',id:'rr',rays:'around'})}<div class="eyebrow">${vname(ex)} · время ${fmtT(ex.time)}</div><div class="score">${ex.score} / ${ex.list.length}</div><p class="xp-line">+${ex.score*5} XP</p></div>
+  <div class="subjres">${ex.subs.map(s=>`<div class="card s-${s}"><b>${ex.per[s][0]}/${ex.per[s][1]}</b><span>${SUBJ[s].name}</span></div>`).join('')}</div>
   <div class="card"><div class="eyebrow">Ответы — нажми на номер</div>${ex.subs.map(s=>`<div class="s-${s}"><div class="small" style="font-weight:800;color:var(--c);margin-bottom:4px">${SUBJ[s].name}</div><div class="ngrid">${ex.list.map((x,k)=>x.s!==s?'':`<button data-r="${k}" class="${ex.a[exKey(x)]===x.q.a?'ok':'bad'}">${x.q.n}</button>`).join('')}</div></div>`).join('')}</div>
   <div id="review"></div>
   <div class="grid2"><button class="btn" id="r-err">К ошибкам</button><button class="btn ghost" id="r-new">Ещё тест</button></div>`;
@@ -769,7 +753,7 @@ function renderExamResult(){
 }
 function showReview(k,quiet){
   const ex=exam,o=ex.list[k],q=o.q,my=ex.a[exKey(o)],T=topicInfo(o.s,o.topic);
-  $('#review').innerHTML=`<div class="card s-${o.s}"><div class="row"><span class="chip">${SUBJ[o.s].name} · №${q.n}</span><span class="small muted">${esc(T.name)}</span></div>${qBody(o)}
+  $('#review').innerHTML=`<div class="card s-${o.s}"><div class="row"><span class="chip subj">${SUBJ[o.s].name} · №${q.n}</span><span class="small muted">${esc(T.name)}</span></div>${qBody(o)}
     <div class="opts">${['A','B','C','D'].map(x=>`<button class="opt ${x===q.a?'ok':(x===my?'bad':'')}" disabled><span class="L">${x}</span><span>${esc(q.opts[x])}</span></button>`).join('')}</div>
     <div class="rule" style="background:${my===q.a?'var(--okbg)':'var(--badbg)'}"><b style="color:${my===q.a?'var(--ok)':'var(--bad)'}">${my===q.a?'Верно':my?'Твой ответ: '+my+'. Верно: '+q.a:'Нет ответа. Верно: '+q.a}</b><br>${esc(q.why)}</div>
     ${my!==q.a?`<div class="rule"><span class="lbl">Правило</span>${T.rule}</div>`:''}</div>`;
@@ -784,7 +768,7 @@ function renderErr(){
   app().innerHTML=SH.topbar('<h1 class="brand">Ошибки</h1>',statsBar())+`
   <div class="mascotline">${mascot('happy')}<div class="bubble">${m.length} ${plural(m.length,'задача ждёт','задачи ждут','задач ждут')} исправления. Каждая исправленная — +10 XP!</div></div>
   <button class="btn wide" id="e-all">Исправить ошибки (${Math.min(10,m.length)})</button>
-  <div class="pick">${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([k,list])=>{const[s,t]=k.split('|');return`<button class="pbtn s-${s}" data-et="${k}"><span><span class="small" style="color:var(--c);font-weight:800">${SUBJ[s].name}</span><br>${esc(topicInfo(s,t).name)}</span><span class="chip">${list.length}</span></button>`}).join('')}</div>`;
+  <div class="pick">${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([k,list])=>{const[s,t]=k.split('|');return`<button class="pbtn s-${s}" data-et="${k}"><span><span class="kicker">${SUBJ[s].name}</span>${esc(topicInfo(s,t).name)}</span><span class="chip">${list.length}</span></button>`}).join('')}</div>`;
   $('#e-all').onclick=()=>startList(shuffle(m).slice(0,10),{kind:'err',title:'Работа над ошибками',back:'err'});
   app().querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>startList(shuffle(by[b.dataset.et]).slice(0,10),{kind:'err',title:'Ошибки',back:'err'}));
 }
@@ -817,9 +801,9 @@ async function copyOut(text,box,msg){const el=$(box);
   try{await navigator.clipboard.writeText(text);el.innerHTML=`<p class="small" style="color:var(--ok);font-weight:800">${msg}</p>`;}
   catch(e){el.innerHTML=`<p class="small muted">Не получилось скопировать автоматически. Выдели текст ниже и скопируй:</p><textarea id="copy-ta" class="ta" readonly></textarea>`;const ta=$('#copy-ta');ta.value=text;ta.focus();ta.select();}}
 function parentHTML(){return`<div class="card"><div class="eyebrow">Для родителей</div>
-  <p class="small muted">Прогресс хранится в этом браузере. Отправь отчёт родителям в WhatsApp: нажми кнопку и вставь сообщение.</p>
+  <p class="small muted">Отправь отчёт родителям в WhatsApp: нажми кнопку и вставь сообщение.</p>
   <button class="btn" id="rep-copy">Скопировать отчёт</button><div id="rep-box"></div>
-  <details class="mtopic"><summary><span class="tn" style="background:var(--soft);color:var(--muted)">↺</span><span>Резервная копия прогресса</span></summary><div class="lesson">
+  <details class="mtopic"><summary><span class="tn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span><span>Резервная копия прогресса</span></summary><div class="lesson">
    <p class="small muted">Код прогресса пригодится, если браузер очистится или занятия переедут на другой телефон. Скопируй код и отправь себе в WhatsApp. На новом телефоне вставь его сюда — прогресс сложится с тем, что уже есть.</p>
    <button class="btn ghost" id="bk-copy">Скопировать код прогресса</button><div id="bk-box"></div>
    <textarea id="bk-in" class="ta" placeholder="Вставь код, который начинается с MODO1:"></textarea>
@@ -839,8 +823,8 @@ function renderMe(){
   const H=120,bw=26,gp=16;let g=`<line x1="0" x2="${7*(bw+gp)}" y1="${H-20-(S.goal/mx)*(H-40)}" y2="${H-20-(S.goal/mx)*(H-40)}" stroke="var(--ok)" stroke-dasharray="4 4" stroke-width="1.5"/>`;
   vals.forEach((v,i)=>{const h=v/mx*(H-40),x=gp/2+i*(bw+gp);g+=`<rect x="${x}" y="${H-20-h}" width="${bw}" height="${Math.max(h,2)}" rx="5" fill="${v>=S.goal?'var(--gold)':v?'var(--accent)':'var(--line)'}"/>${v?`<text x="${x+bw/2}" y="${H-25-h}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${v}</text>`:''}<text x="${x+bw/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="var(--muted)">${dn[week[i].d.getDay()]}</text>`});
   const sub=s=>{const all=UNITS.filter(u=>u.s===s).flatMap(u=>u.t);return{n:all.reduce((a,t)=>a+starsOf(s,t),0),max:all.length*3}};
-  app().innerHTML=`<h1>Мой прогресс</h1>${syncHTML()}
-  <div class="tiles"><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${st}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Всего XP</span><span class="b">${F(S.xp)}</span></div><div class="tile" style="--tc:var(--accent)"><span class="h">Уровень</span><span class="b">${lvl}</span></div></div>
+  app().innerHTML=SH.topbar('<h1 class="brand">Мой прогресс</h1>')+`<div class="sync muted"><span>Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство — «Резервная копия» ниже.</span></div>
+  <div class="tiles"><div class="tile"><span class="h">Дней подряд</span><span class="b">${st}</span></div><div class="tile"><span class="h">Всего XP</span><span class="b">${F(S.xp)}</span></div><div class="tile"><span class="h">Уровень</span><span class="b">${lvl}</span></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>До уровня ${lvl+1}</b><span class="small muted">${into} / 150 XP</span></div><div class="pbar"><i style="width:${into/150*100}%;background:var(--accent)"></i></div></div>
   <div class="card"><div class="eyebrow">XP за неделю · пунктир — цель дня</div><svg viewBox="0 0 ${7*(bw+gp)} ${H}" role="img" aria-label="XP по дням">${g}</svg></div>
   ${histHTML()}
@@ -850,7 +834,7 @@ function renderMe(){
   <div class="card"><div class="eyebrow">Награды · ${Object.keys(S.badges).length} из ${BADGES.length}</div><div class="badges">${BADGES.map(b=>`<div class="bd ${S.badges[b.id]?'':'off'}">${medal(b)}<b>${esc(b.name)}</b><small>${esc(b.d)}</small></div>`).join('')}</div></div>
   <div class="card"><div class="eyebrow">Настройки</div>
    <div class="toggle"><span>Цель дня</span><div class="seg" id="goalseg">${[20,30,50].map(v=>`<button data-goal="${v}" aria-pressed="${S.goal===v}">${v} XP</button>`).join('')}</div></div>
-   <div class="toggle"><span>Звуки</span><div class="seg" style="grid-template-columns:repeat(2,auto)">${[['1','Вкл'],['0','Выкл']].map(([v,l])=>`<button data-snd="${v}" aria-pressed="${(S.sound?'1':'0')===v}">${l}</button>`).join('')}</div></div>
+   <div class="toggle"><span>Звуки</span><div class="seg">${[['1','Вкл'],['0','Выкл']].map(([v,l])=>`<button data-snd="${v}" aria-pressed="${(S.sound?'1':'0')===v}">${l}</button>`).join('')}</div></div>
    <div class="toggle"><span>Имя</span><div class="row" style="flex-wrap:nowrap"><input id="nm-ed" class="nmin" maxlength="20" value="${esc(NAME())}" placeholder="Имя" style="width:9em"><button class="btn ghost" id="nm-save" style="padding:10px 12px">OK</button></div></div>
    <button class="btn ghost" id="m-rules">Все правила</button></div>`;
   app().querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.goal;save();renderMe()});
@@ -861,6 +845,6 @@ function renderMe(){
 }
 
 /* ---------- boot ---------- */
-load().then(()=>{SH.setStars('modo',totalStars());syncDays();renderTabs();renderPath();checkBadges();initGC();track('modo-open');initCloud();}).catch(e=>{console.error(e);app().innerHTML=`<div class="card empty"><h2>Не удалось загрузить задания</h2><p class="muted">Обнови страницу.</p></div>`});
+load().then(()=>{SH.setStars('modo',totalStars());syncDays();renderTabs();renderPath();checkBadges();initGC();track('modo-open');}).catch(e=>{console.error(e);app().innerHTML=`<div class="card empty"><h2>Не удалось загрузить задания</h2><p class="muted">Обнови страницу.</p></div>`});
 
 })();
