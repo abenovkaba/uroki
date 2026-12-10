@@ -149,8 +149,7 @@ details.mtopic summary::-webkit-details-marker{display:none}
 @media (max-width:374px){.toggle{flex-wrap:wrap}}
 .resume svg{flex:none}
 .sync{display:flex;gap:10px;align-items:flex-start;border-radius:var(--r-md);padding:12px 14px;font-size:.92rem;font-weight:600}
-.sync svg{width:22px;height:22px;flex:none}
-.sync.ok{background:var(--ok-50);color:var(--ok)} .sync.warn{background:var(--brand-50);color:var(--ink)} .sync.muted{background:var(--surface-3);color:var(--muted)}
+.sync.muted{background:var(--surface-3);color:var(--muted)}
 .ta{width:100%;box-sizing:border-box;min-height:110px;font:inherit;font-size:.9rem;padding:10px 12px;border:2px solid var(--line-2);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);resize:vertical}
 .nmin{flex:1;min-width:0;font:inherit;font-weight:700;min-height:48px;box-sizing:border-box;padding:8px 14px;border:2px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--ink)}
 .nmin:focus-visible{outline:3px solid var(--sel);outline-offset:1px}

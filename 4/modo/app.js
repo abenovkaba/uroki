@@ -108,7 +108,7 @@ function initGC(){try{if(!window.MODO_GC||GC.init)return;GC.init=true;const sc=d
   sc.onload=()=>{try{GC.ready=true;GC.q.splice(0).forEach(p=>window.goatcounter.count({path:p,event:true}))}catch(e){}};sc.onerror=()=>{GC.q.length=0};document.head.appendChild(sc)}catch(e){}}
 const scopeL=l=>l.kind==='topic'?'lesson-'+l.s:l.kind==='err'?'errors':'test/'+(l.subj||'full');
 const scopeE=e=>e.v==='mix'?(e.subj||'full'):'variant';
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}SH.setStars('modo',totalStars());scheduleCloud();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}SH.setStars('modo',totalStars());}
 const totalStars=()=>Object.values(S.stars||{}).reduce((a,b)=>a+(+b||0),0);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function dayKey(off){const d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -120,11 +120,10 @@ function record(o,ok){if(!o.id||o.gen)return;const a=S.ans[o.id]||{t:0,ok:false,
 const nkey=(s,t)=>s+'|'+t;
 const starsOf=(s,t)=>S.stars[nkey(s,t)]||0;
 
-/* ---------- облачное сохранение (db) + незаконченные занятия ---------- */
+/* ---------- незаконченные занятия ---------- */
 let S_CUR=null;try{S_CUR=JSON.parse(localStorage.getItem(CUR_KEY)||'null');
   if(!S_CUR&&MIGR==='first'){S_CUR=JSON.parse(localStorage.getItem(OLD_CUR)||'null');if(S_CUR)localStorage.setItem(CUR_KEY,JSON.stringify(S_CUR))}}catch(e){} // незаконченное занятие — только при первом переносе
 const DEV=(()=>{try{let d=localStorage.getItem('uroki:modo-dev')||localStorage.getItem('modo4-dev');if(!d)d=Math.random().toString(36).slice(2,8);localStorage.setItem('uroki:modo-dev',d);return d}catch(e){return'x'+Math.random().toString(36).slice(2,6)}})();
-const CLOUD={ref:null,state:'wait',busy:false,dirty:false,timer:null};
 function mergeS(a,b){
   if(!b)return a;const o=Object.assign({},b,a),mx=(x,y)=>Math.max(x||0,y||0);
   o.ans={...(b.ans||{})};for(const[k,v]of Object.entries(a.ans||{})){const w=o.ans[k];o.ans[k]=!w||v.t>=w.t?{...v,ever:v.ever||!!(w&&w.ever)}:{...w,ever:w.ever||v.ever}}
@@ -137,43 +136,9 @@ function mergeS(a,b){
   const H=new Map();[...(b.hist||[]),...(a.hist||[])].forEach(h=>H.set(h.id,h));o.hist=[...H.values()].sort((x,y)=>x.t-y.t).slice(-400);
   o.sound=a.sound;o.goal=a.goal;o.name=a.name||b.name||'';return o;
 }
-function scheduleCloud(){if(!CLOUD.ref)return;CLOUD.dirty=true;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(pushCloud,1500);}
-async function pushCloud(){
-  if(!CLOUD.ref||CLOUD.busy||!CLOUD.dirty)return;CLOUD.busy=true;CLOUD.dirty=false;
-  try{await CLOUD.ref.set({state:JSON.stringify(S),cur:S_CUR?JSON.stringify(S_CUR):'',updatedAt:new Date().toISOString(),device:DEV});CLOUD.state='cloud';}
-  catch(e){const c=e&&e.code;if(c==='invalid_argument'||c==='revoked'||c==='not_granted'||c==='quota_exceeded'){CLOUD.state='readonly';CLOUD.ref=null}else{CLOUD.dirty=true}}
-  finally{CLOUD.busy=false;if(CLOUD.dirty&&CLOUD.ref)CLOUD.timer=setTimeout(pushCloud,4000);updSync();}
-}
-async function initCloud(){
-  let to;
-  try{
-    to=setTimeout(()=>{if(CLOUD.state==='wait'){CLOUD.state='local';updSync()}},10000);
-    const db=window.claude&&window.claude.use?await window.claude.use('db'):null;
-    const user=window.claude&&window.claude.use?await window.claude.use('user'):null;
-    const uid=user?await user.id():null,owner=user?!!(await user.isOwner()):false;
-    if(!db||!uid){clearTimeout(to);CLOUD.state='local';updSync();if(!L&&!(exam&&!exam.done))go(tab);return;}
-    const ref=db.doc('data/users/'+uid+'/modo'),snap=await ref.get();clearTimeout(to);
-    let remote='';
-    if(snap.exists){const d=snap.data()||{};remote=d.state||'';try{S=mergeS(S,JSON.parse(d.state))}catch(e){}
-      if(!S_CUR&&d.cur){try{S_CUR=JSON.parse(d.cur)}catch(e){}}
-      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-    CLOUD.ref=ref;CLOUD.state='cloud';
-    if(remote!==JSON.stringify(S)){CLOUD.dirty=true;pushCloud();}
-    updSync();
-    if(!L&&!(exam&&!exam.done))go(tab);
-  }catch(e){clearTimeout(to);CLOUD.state='local';updSync();}
-}
-const SYNC_TXT={
-  wait:['Проверяю облако…','muted'],
-  cloud:['Прогресс сохраняется в твоём личном облаке. Его видишь только ты — на любом устройстве, где открыт твой аккаунт Claude.','ok'],
-  readonly:['Прогресс сохраняется в этом браузере. У других ребят — свой прогресс, он не смешивается.','muted'],
-  local:['Прогресс сохраняется в этом браузере, у каждого свой. Чтобы он сохранялся в облаке и был виден на других устройствах, открой тренажёр, войдя в аккаунт Claude.','muted']
-};
-function syncHTML(){const[t,c]=SYNC_TXT[CLOUD.state]||SYNC_TXT.local;return`<div class="sync ${c}" id="sync">${I.cloud}<span>${t}</span></div>`}
-function updSync(){const el=$('#sync');if(el)el.outerHTML=syncHTML();}
 const itemDesc=o=>o.gen?{g:{s:o.s,topic:o.topic,q:o.q}}:{id:o.id};
 const itemFrom=d=>d.id?BY[d.id]:Object.assign({gen:true,id:null,texts:[]},d.g);
-function setCur(c){S_CUR=c;try{c?localStorage.setItem(CUR_KEY,JSON.stringify(c)):localStorage.removeItem(CUR_KEY)}catch(e){}scheduleCloud();}
+function setCur(c){S_CUR=c;try{c?localStorage.setItem(CUR_KEY,JSON.stringify(c)):localStorage.removeItem(CUR_KEY)}catch(e){}}
 function saveLessonCur(){const l=L;if(!l||!l.queue||!l.queue.length)return;
   setCur({type:'lesson',at:Date.now(),title:l.title,done:l.done,total:l.total,L:{kind:l.kind,s:l.s,t:l.t,title:l.title,requeue:l.requeue,back:l.back,subj:l.subj,total:l.total,done:l.done,xp:l.xp,combo:l.combo,maxCombo:l.maxCombo,wrong:l.wrong,results:l.results,el:Date.now()-l.start,queue:l.queue.map(itemDesc),items:l.items?l.items.map(itemDesc):null,fw:[...l.firstWrong].map(exKey)}});}
 function saveExamCur(){const ex=exam;if(!ex||ex.done)return;
@@ -356,7 +321,6 @@ const I={
  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
  bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>',
- cloud:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4 4 0 0 1 0 8.5z"/></svg>',
  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
 };
 function goalRing(){const x=S.days[today()]||0,p=Math.min(1,x/S.goal),C=2*Math.PI*14;
@@ -837,7 +801,7 @@ async function copyOut(text,box,msg){const el=$(box);
   try{await navigator.clipboard.writeText(text);el.innerHTML=`<p class="small" style="color:var(--ok);font-weight:800">${msg}</p>`;}
   catch(e){el.innerHTML=`<p class="small muted">Не получилось скопировать автоматически. Выдели текст ниже и скопируй:</p><textarea id="copy-ta" class="ta" readonly></textarea>`;const ta=$('#copy-ta');ta.value=text;ta.focus();ta.select();}}
 function parentHTML(){return`<div class="card"><div class="eyebrow">Для родителей</div>
-  <p class="small muted">Прогресс хранится в этом браузере. Отправь отчёт родителям в WhatsApp: нажми кнопку и вставь сообщение.</p>
+  <p class="small muted">Отправь отчёт родителям в WhatsApp: нажми кнопку и вставь сообщение.</p>
   <button class="btn" id="rep-copy">Скопировать отчёт</button><div id="rep-box"></div>
   <details class="mtopic"><summary><span class="tn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span><span>Резервная копия прогресса</span></summary><div class="lesson">
    <p class="small muted">Код прогресса пригодится, если браузер очистится или занятия переедут на другой телефон. Скопируй код и отправь себе в WhatsApp. На новом телефоне вставь его сюда — прогресс сложится с тем, что уже есть.</p>
@@ -859,7 +823,7 @@ function renderMe(){
   const H=120,bw=26,gp=16;let g=`<line x1="0" x2="${7*(bw+gp)}" y1="${H-20-(S.goal/mx)*(H-40)}" y2="${H-20-(S.goal/mx)*(H-40)}" stroke="var(--ok)" stroke-dasharray="4 4" stroke-width="1.5"/>`;
   vals.forEach((v,i)=>{const h=v/mx*(H-40),x=gp/2+i*(bw+gp);g+=`<rect x="${x}" y="${H-20-h}" width="${bw}" height="${Math.max(h,2)}" rx="5" fill="${v>=S.goal?'var(--gold)':v?'var(--accent)':'var(--line)'}"/>${v?`<text x="${x+bw/2}" y="${H-25-h}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${v}</text>`:''}<text x="${x+bw/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="var(--muted)">${dn[week[i].d.getDay()]}</text>`});
   const sub=s=>{const all=UNITS.filter(u=>u.s===s).flatMap(u=>u.t);return{n:all.reduce((a,t)=>a+starsOf(s,t),0),max:all.length*3}};
-  app().innerHTML=SH.topbar('<h1 class="brand">Мой прогресс</h1>')+`${syncHTML()}
+  app().innerHTML=SH.topbar('<h1 class="brand">Мой прогресс</h1>')+`<div class="sync muted"><span>Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство — «Резервная копия» ниже.</span></div>
   <div class="tiles"><div class="tile"><span class="h">Дней подряд</span><span class="b">${st}</span></div><div class="tile"><span class="h">Всего XP</span><span class="b">${F(S.xp)}</span></div><div class="tile"><span class="h">Уровень</span><span class="b">${lvl}</span></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>До уровня ${lvl+1}</b><span class="small muted">${into} / 150 XP</span></div><div class="pbar"><i style="width:${into/150*100}%;background:var(--accent)"></i></div></div>
   <div class="card"><div class="eyebrow">XP за неделю · пунктир — цель дня</div><svg viewBox="0 0 ${7*(bw+gp)} ${H}" role="img" aria-label="XP по дням">${g}</svg></div>
@@ -881,6 +845,6 @@ function renderMe(){
 }
 
 /* ---------- boot ---------- */
-load().then(()=>{SH.setStars('modo',totalStars());syncDays();renderTabs();renderPath();checkBadges();initGC();track('modo-open');initCloud();}).catch(e=>{console.error(e);app().innerHTML=`<div class="card empty"><h2>Не удалось загрузить задания</h2><p class="muted">Обнови страницу.</p></div>`});
+load().then(()=>{SH.setStars('modo',totalStars());syncDays();renderTabs();renderPath();checkBadges();initGC();track('modo-open');}).catch(e=>{console.error(e);app().innerHTML=`<div class="card empty"><h2>Не удалось загрузить задания</h2><p class="muted">Обнови страницу.</p></div>`});
 
 })();
