@@ -165,7 +165,7 @@ async function initCloud(){
 }
 const SYNC_TXT={
   wait:['Проверяю облако…','muted'],
-  cloud:['Прогресс сохраняется в твоём личном облаке. Его видишь только ты — на любом устройстве, где вошла в свой аккаунт Claude.','ok'],
+  cloud:['Прогресс сохраняется в твоём личном облаке. Его видишь только ты — на любом устройстве, где открыт твой аккаунт Claude.','ok'],
   readonly:['Прогресс сохраняется в этом браузере. У других ребят — свой прогресс, он не смешивается.','muted'],
   local:['Прогресс сохраняется в этом браузере, у каждого свой. Чтобы он сохранялся в облаке и был виден на других устройствах, открой тренажёр, войдя в аккаунт Claude.','muted']
 };
@@ -220,7 +220,7 @@ const mistakes=()=>ALL.filter(o=>S.ans[o.id]&&!S.ans[o.id].ok);
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function plural(n,a,b,c){n=Math.abs(n)%100;const m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c}
+const plural=SH.plural;
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const F=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
@@ -375,14 +375,14 @@ const BADGES=[
  {id:'x100',ic:'100',c:'#F2A900',name:'100 XP',d:'Набери 100 очков',ok:()=>S.xp>=100},
  {id:'x500',ic:'500',c:'#F2A900',name:'500 XP',d:'Набери 500 очков',ok:()=>S.xp>=500},
  {id:'x1000',ic:'1K',c:'#F2A900',name:'1000 XP',d:'Набери 1000 очков',ok:()=>S.xp>=1000},
- {id:'fix10',ic:'10',c:'#8F86FF',name:'Исправила 10',d:'Исправь 10 ошибок',ok:()=>S.fixed>=10},
- {id:'star3',ic:'★',c:'#F2A900',name:'Мастер темы',d:'3 звезды в любой теме',ok:()=>Object.values(S.stars).some(v=>v>=3)},
- {id:'read',ic:'Ч',c:'#E4572E',name:'Читатель',d:'Все темы чтения',ok:()=>allStars('read',1)},
- {id:'math',ic:'М',c:'#2F6BEA',name:'Математик',d:'Все темы математики',ok:()=>allStars('math',1)},
- {id:'sci',ic:'Е',c:'#14925F',name:'Учёная',d:'Все темы естествознания',ok:()=>allStars('sci',1)},
+ {id:'fix10',ic:'10',c:'#8F86FF',name:'10 исправлений',d:'Исправь 10 ошибок',ok:()=>S.fixed>=10},
+ {id:'star3',ic:'★',c:'#F2A900',name:'Звёздная тема',d:'3 звезды в любой теме',ok:()=>Object.values(S.stars).some(v=>v>=3)},
+ {id:'read',ic:'Ч',c:'#E4572E',name:'Мир книг',d:'Все темы чтения',ok:()=>allStars('read',1)},
+ {id:'math',ic:'М',c:'#2F6BEA',name:'Мир чисел',d:'Все темы математики',ok:()=>allStars('math',1)},
+ {id:'sci',ic:'Е',c:'#14925F',name:'Мир природы',d:'Все темы естествознания',ok:()=>allStars('sci',1)},
  {id:'t40',ic:'40',c:'#4B3FE0',name:'40 из 50',d:'40+ баллов в тесте из 50',ok:()=>S.best50>=40},
- {id:'t45',ic:'45',c:'#4B3FE0',name:'Отличница',d:'45+ баллов в тесте из 50',ok:()=>S.best50>=45},
- {id:'all3',ic:'♛',c:'#F2A900',name:'Чемпионка',d:'3 звезды во всех темах',ok:()=>SK.every(s=>allStars(s,3))}
+ {id:'t45',ic:'45',c:'#4B3FE0',name:'45 из 50',d:'45+ баллов в тесте из 50',ok:()=>S.best50>=45},
+ {id:'all3',ic:'♛',c:'#F2A900',name:'Кубок МОДО',d:'3 звезды во всех темах',ok:()=>SK.every(s=>allStars(s,3))}
 ];
 const medal=(b)=>`<svg viewBox="0 0 52 52"><path d="M16 2h8l4 14h-8zM36 2h-8l-4 14h8z" fill="${b.c}" opacity=".55"/><circle cx="26" cy="31" r="18" fill="${b.c}"/><circle cx="26" cy="31" r="14" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><text x="26" y="${b.ic.length>2?36:37}" text-anchor="middle" font-size="${b.ic.length>2?12:16}" font-weight="800" fill="#fff" font-family="sans-serif">${b.ic}</text></svg>`;
 function checkBadges(){const nw=BADGES.filter(b=>!S.badges[b.id]&&b.ok());nw.forEach(b=>S.badges[b.id]=today());if(nw.length){save();nw.forEach((b,i)=>setTimeout(()=>toast(b),900+i*2600))}}
@@ -414,7 +414,7 @@ function renderPath(){
         <span class="disc">${isRec?'<span class="ring"></span><span class="startbub">НАЧАТЬ</span>':''}${st>=3?I.star('#fff'):(label||I.book)}</span>
         <span class="stars">${[0,1,2].map(i=>I.star(i<st?'var(--gold)':'var(--line)')).join('')}</span>
         <span class="nm">${esc(T.name)}</span></button>`}).join('')}</div></section>`).join('')}
-  <div class="card" style="text-align:center;align-items:center">${mascot('wow','md')}<h2>Финиш пути</h2><p class="muted">Собери 3 звезды во всех темах — получишь награду «Чемпионка».</p></div>`;
+  <div class="card" style="text-align:center;align-items:center">${mascot('wow','md')}<h2>Финиш пути</h2><p class="muted">Собери 3 звезды во всех темах — получишь награду «Кубок МОДО».</p></div>`;
   app().querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>nodeSheet(...b.dataset.node.split('|')));
   app().querySelectorAll('[data-rules]').forEach(b=>b.onclick=()=>go('rules',b.dataset.rules));bindResume();SH.greetBind({text:greet0},()=>renderPath());
   const r=rec&&document.querySelector(`[data-node="${rec}"]`);if(r&&starsOf(...rec.split('|'))===0&&S.lessons>0)r.scrollIntoView({block:'center'});
@@ -622,8 +622,8 @@ function renderItem(){
   $('#l-tip').onclick=()=>{l.hint++;$('#tipbox').innerHTML=hintHTML(o,l.hint);if(l.hint>=2)$('#l-tip').remove();else $('#l-tipt').textContent='Показать решение';};
   window.scrollTo(0,0);
 }
-const PRAISE0=['Отлично!','Верно!','Супер!','Так держать!','Здорово!','Умница!'];
-const PRAISEL=()=>NAME()?PRAISE0.concat(['Умница, '+NAME()+'!','Молодец, '+NAME()+'!']):PRAISE0;
+const PRAISE0=['Отлично!','Верно!','Супер!','Так держать!','Здорово!','Молодец!'];
+const PRAISEL=()=>NAME()?PRAISE0.concat([NAME()+', отлично!',NAME()+', получилось!']):PRAISE0;
 function check(){
   const l=L,o=l.queue[0],q=o.q,ok=l.sel===q.a;l.checked=true;
   app().querySelectorAll('.opt').forEach(b=>{b.disabled=true;b.classList.remove('sel');if(b.dataset.l===q.a)b.classList.add('ok');else if(b.dataset.l===l.sel&&!ok)b.classList.add('bad');});
@@ -704,7 +704,7 @@ function startTest(subj,mode){
   if(mode==='learn')startList(list.slice(),{kind:'test',title,requeue:false,items:list,back:'test',subj});
   else{exam={v:'mix',title,subj,subs,list,i:0,a:{},start:Date.now(),done:false};track('modo-test-start/'+scopeE(exam));renderExam();window.scrollTo(0,0)}
 }
-const bestTxt=s=>{const v=s?(S.bestSub||{})[s]:S.best50,n=s?(s==='read'?10:20):50;return v!=null&&(s||v)?`Лучший: ${v} / ${n}`:'Ещё не решала'};
+const bestTxt=s=>{const v=s?(S.bestSub||{})[s]:S.best50,n=s?(s==='read'?10:20):50;return v!=null&&(s||v)?`Лучший: ${v} / ${n}`:'Ещё нет результата'};
 function renderTest(){
   if(exam&&!exam.done){renderExam();return;}
   app().innerHTML=SH.topbar('<h1 class="brand">Тесты</h1>',statsBar())+resumeCard()+`
@@ -715,7 +715,7 @@ function renderTest(){
   </div>
   <div class="eyebrow" style="margin-top:4px">Тесты по предметам</div>
   ${SK.map(s=>`<div class="card s-${s}" style="gap:10px;border-left:6px solid var(--cu)">
-    <div class="row" style="justify-content:space-between"><h2 style="color:var(--c)">${SUBJ[s].name}</h2><span class="chip">${s==='read'?10:20} заданий</span></div>
+    <div class="row" style="justify-content:space-between"><h2 style="color:var(--c)">${SUBJ[s].name}</h2><span class="chip">${s==='read'?10:20} ${plural(s==='read'?10:20,'задание','задания','заданий')}</span></div>
     <p class="small muted">${SUBTEST[s]} ${bestTxt(s)}.</p>
     <div class="grid2"><button class="btn sub" data-t="${s}|learn">С проверкой</button><button class="btn ghost" data-t="${s}|exam">Как на МОДО</button></div>
   </div>`).join('')}
@@ -839,7 +839,7 @@ function renderMe(){
   const H=120,bw=26,gp=16;let g=`<line x1="0" x2="${7*(bw+gp)}" y1="${H-20-(S.goal/mx)*(H-40)}" y2="${H-20-(S.goal/mx)*(H-40)}" stroke="var(--ok)" stroke-dasharray="4 4" stroke-width="1.5"/>`;
   vals.forEach((v,i)=>{const h=v/mx*(H-40),x=gp/2+i*(bw+gp);g+=`<rect x="${x}" y="${H-20-h}" width="${bw}" height="${Math.max(h,2)}" rx="5" fill="${v>=S.goal?'var(--gold)':v?'var(--accent)':'var(--line)'}"/>${v?`<text x="${x+bw/2}" y="${H-25-h}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${v}</text>`:''}<text x="${x+bw/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="var(--muted)">${dn[week[i].d.getDay()]}</text>`});
   const sub=s=>{const all=UNITS.filter(u=>u.s===s).flatMap(u=>u.t);return{n:all.reduce((a,t)=>a+starsOf(s,t),0),max:all.length*3}};
-  app().innerHTML=`<h1>${NAME()?'Прогресс: '+esc(NAME()):'Мой прогресс'}</h1>${syncHTML()}
+  app().innerHTML=`<h1>Мой прогресс</h1>${syncHTML()}
   <div class="tiles"><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${st}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Всего XP</span><span class="b">${F(S.xp)}</span></div><div class="tile" style="--tc:var(--accent)"><span class="h">Уровень</span><span class="b">${lvl}</span></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>До уровня ${lvl+1}</b><span class="small muted">${into} / 150 XP</span></div><div class="pbar"><i style="width:${into/150*100}%;background:var(--accent)"></i></div></div>
   <div class="card"><div class="eyebrow">XP за неделю · пунктир — цель дня</div><svg viewBox="0 0 ${7*(bw+gp)} ${H}" role="img" aria-label="XP по дням">${g}</svg></div>
