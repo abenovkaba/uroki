@@ -29,6 +29,7 @@ for(let run=0;run<RUNS;run++)for(const t of P.ids){
     if(e.read(q.opts[q.a])!==e.v)err('верный вариант не совпал с пересчётом '+e.v);
     if(vals.filter(v=>e.read(v)===e.v).length!==1)err('верных по значению не один');
     if(vals.some(v=>/NaN|undefined|Infinity|\.|(^|\s)-/.test(v)))err('плохой вариант');
+    if(t==='p3'&&/в 1\/\d+ часа/.test(q.q)&&vals.some(v=>!/^(30|20|15|12|10|6|5) мин$/.test(v)))err('вариант не доля часа');
     for(const c of q.cols)if((c.op===':'?c.a/c.b:c.a*c.b)!==c.c||!Number.isInteger(c.c))err('столбик не сходится');
     if(!q.why||!q.plan)err('нет подсказки или решения');
   }
