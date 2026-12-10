@@ -82,6 +82,7 @@ function topicList(s){ return s==='read'?READ_TOPICS.map(x=>x.id):Array.from({le
 /* ---------- path units ---------- */
 const UNITS=[
  {s:'math',title:'Повторение к МОДО',t:PR.ids,practice:true},
+ {s:'sci',title:'Естествознание',t:PR.sci,practice:true,cont:true}, // второй блок того же раздела
  {s:'math',title:'Числа и действия',t:['0','1','2','3','4','5']},
  {s:'read',title:'Ищем ответ в тексте',t:['fact','why','word','hero']},
  {s:'sci',title:'Живая природа',t:['2','3','4','0','1']},
@@ -108,7 +109,7 @@ const GC={q:[],ready:false,init:false};
 function track(p){try{if(SH.TAG&&SH.TAG!=='none')p+='/'+SH.TAG; /* метка класса ?c= — последним сегментом, как в других темах; без метки событие прежнее */ window.__urokiTrack&&window.__urokiTrack.push(p);if(!window.MODO_GC)return;const w=window.goatcounter;if(GC.ready&&w&&w.count)w.count({path:p,event:true});else if(GC.q.length<50)GC.q.push(p)}catch(e){}}
 function initGC(){try{if(!window.MODO_GC||GC.init)return;GC.init=true;const sc=document.createElement('script');sc.async=true;sc.dataset.goatcounter='https://'+window.MODO_GC+'.goatcounter.com/count';sc.dataset.goatcounterSettings=JSON.stringify({allow_local:false});sc.src='https://gc.zgo.at/count.js';
   sc.onload=()=>{try{GC.ready=true;GC.q.splice(0).forEach(p=>window.goatcounter.count({path:p,event:true}))}catch(e){}};sc.onerror=()=>{GC.q.length=0};document.head.appendChild(sc)}catch(e){}}
-const scopeL=l=>l.kind==='topic'?'lesson-'+(PR.has(l.t)?'practice':l.s):l.kind==='err'?'errors':'test/'+(l.subj||'full');
+const scopeL=l=>l.kind==='topic'?'lesson-'+(PR.has(l.t)?(l.s==='sci'?'practice-sci':'practice'):l.s):l.kind==='err'?'errors':'test/'+(l.subj||'full');
 const scopeE=e=>e.v==='mix'?(e.subj||'full'):'variant';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}SH.setStars('modo',totalStars());}
 const totalStars=()=>Object.values(S.stars||{}).reduce((a,b)=>a+(+b||0),0);
@@ -369,14 +370,15 @@ function recommended(){for(const u of UNITS)for(const t of u.t)if(starsOf(u.s,t)
   let best=null,min=9;for(const u of UNITS)for(const t of u.t){const s=starsOf(u.s,t);if(s<min){min=s;best=nkey(u.s,t)}}return min<3?best:null}
 /* Путь — как в «Часах»: переключатель разделов, шапка раздела цвета предмета, таблетки на линии. */
 // короткие названия на пути (полное — в листе темы и в aria-label)
-const SHORT={'Поступки и черты героя':'Поступки героя','Главная мысль и вывод':'Главная мысль','Факт, мнение, предположение':'Факт и мнение','Для чего написан текст':'Цель текста','Два текста вместе':'Два текста',
+const SHORT={'Явления: когда меняется вещество':'Явления','Агрегатные состояния воды':'Состояния воды','Поступки и черты героя':'Поступки героя','Главная мысль и вывод':'Главная мысль','Факт, мнение, предположение':'Факт и мнение','Для чего написан текст':'Цель текста','Два текста вместе':'Два текста',
   'Разряды многозначного числа':'Разряды числа','Единицы измерения':'Единицы','Доли на рисунке':'Доли','Цена, количество, стоимость':'Цена и стоимость','Площадь сложной фигуры':'Сложная площадь','Клетки и координаты':'Координаты',
   'Столбчатая диаграмма':'Диаграмма','Задачи на движение':'Движение','Совместная работа':'Работа вместе','Сколько вариантов':'Варианты','Упаковки и остаток':'Остаток',
   'Как изучают природу':'Наблюдения','Организм человека':'Тело человека','Полезные ископаемые':'Ископаемые','Земля и её оболочки':'Оболочки Земли','Электрическая цепь':'Ток и цепь'};
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const SUBJCLS={read:'s-ru',math:'s-ma',sci:'s-sci'};
 let SEC=null; // выбранный раздел (только на экране, не сохраняется)
-const secOf=key=>Math.max(0,UNITS.findIndex(u=>u.t.some(t=>nkey(u.s,t)===key)));
+const secOf=key=>{const i=Math.max(0,UNITS.findIndex(u=>u.t.some(t=>nkey(u.s,t)===key)));return UNITS[i].cont?i-1:i};
+const blocksOf=i=>{const out=[UNITS[i]];while(UNITS[i+out.length]&&UNITS[i+out.length].cont)out.push(UNITS[i+out.length]);return out}; // блоки одного раздела
 function curIn(u,rec){
   const own=u.t.find(t=>nkey(u.s,t)===rec);if(own!=null)return own;
   const fresh=u.t.find(t=>starsOf(u.s,t)<1);if(fresh!=null)return fresh;
@@ -384,25 +386,30 @@ function curIn(u,rec){
 }
 function renderPath(){
   const rec=recommended();if(SEC==null)SEC=rec?secOf(rec):0;
-  const u=UNITS[SEC],cur=curIn(u,rec),done=u.t.filter(t=>starsOf(u.s,t)>=1).length,dx=S.days[today()]||0;
-  const tAll=CORE().flatMap(x=>x.t.map(t=>nkey(x.s,t))),tDone=tAll.filter(k=>(S.stars[k]||0)>=1).length;
-  app().innerHTML=SH.topbar(SH.backLink(SH.link('../'),'4 класс','back'),statsBar())+SH.greet({text:greet0()})+newBanner()+resumeCard()+`
-  <div class="secsw scroll" role="group" aria-label="Разделы">${UNITS.map((x,i)=>`<button type="button" class="${i===SEC?'on':''}" data-sec="${i}" aria-pressed="${i===SEC}">${esc(x.title)} <span>${x.t.length}</span></button>`).join('')}</div>
+  const blocks=blocksOf(SEC),dx=S.days[today()]||0;
+  const keys=u=>u.t.map(t=>nkey(u.s,t));
+  // текущая тема в разделе одна: рекомендованная, иначе первая незаконченная
+  const cur=blocks.some(u=>keys(u).includes(rec))?rec:blocks.map(u=>{const t=curIn(u,rec);return t==null?null:nkey(u.s,t)}).find(Boolean);
+  const tAll=CORE().flatMap(keys),tDone=tAll.filter(k=>(S.stars[k]||0)>=1).length;
+  const trail=u=>{const done=u.t.filter(t=>starsOf(u.s,t)>=1).length;return`
   <div class="trail s-ma">
-  ${SH.topicCard({subj:SUBJCLS[u.s],h:'h2',icon:SH.I.book,sub:SUBJ[u.s].name,title:esc(u.title),meta:`Пройдено ${done} из ${u.t.length} тем · цель дня ${Math.min(dx,S.goal)}/${S.goal} XP`,
+  ${SH.topicCard({subj:SUBJCLS[u.s],h:'h2',icon:SH.I.book,sub:u.cont?UNITS[SEC].title:SUBJ[u.s].name,title:esc(u.title),meta:`Пройдено ${done} из ${u.t.length} тем · цель дня ${Math.min(dx,S.goal)}/${S.goal} XP`,
     extra:u.practice?'':`<button type="button" class="t-btn" data-rules="${u.s}">Правила</button>`})}
-  <div class="path">${u.t.map((t,i)=>{const st=starsOf(u.s,t),T=topicInfo(u.s,t),isCur=t===cur,cls=isCur?'is-current':st>=1?'is-done':'is-open';
+  <div class="path">${u.t.map((t,i)=>{const st=starsOf(u.s,t),T=topicInfo(u.s,t),isCur=nkey(u.s,t)===cur,cls=isCur?'is-current':st>=1?'is-done':'is-open';
     const node=isCur?PLAY:st>=1?SH.I.ok:`<span class="nlbl">${i+1}</span>`;
     return`<button type="button" class="pstep ${cls}" id="node-${u.s}-${t}" data-lv="${u.s}-${t}" data-node="${nkey(u.s,t)}" aria-label="${esc(T.name)}: звёзд ${st} из 3">
     <span class="pnode">${node}</span><span class="pcard"><span class="p-name">${esc(SHORT[T.name]||T.name)}</span>${st?SH.starRow(st,3):''}</span></button>`}).join('')}</div>
-  </div>
+  </div>`};
+  app().innerHTML=SH.topbar(SH.backLink(SH.link('../'),'4 класс','back'),statsBar())+SH.greet({text:greet0()})+newBanner()+resumeCard()+`
+  <div class="secsw scroll" role="group" aria-label="Разделы">${UNITS.map((x,i)=>x.cont?'':`<button type="button" class="${i===SEC?'on':''}" data-sec="${i}" aria-pressed="${i===SEC}">${esc(x.title)} <span>${blocksOf(i).reduce((n,b)=>n+b.t.length,0)}</span></button>`).join('')}</div>
+  <div class="trails">${blocks.map(trail).join('')}</div>
   <p class="pathnote">Всего пройдено ${tDone} из ${tAll.length} тем. Собери 3 звезды во всех темах — получишь награду «Кубок МОДО».</p>`;
   app().querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>nodeSheet(...b.dataset.node.split('|')));
   app().querySelectorAll('[data-rules]').forEach(b=>b.onclick=()=>go('rules',b.dataset.rules));
   app().querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{SEC=+b.dataset.sec;const y=window.scrollY;renderPath();window.scrollTo(0,y);const n=$(`[data-sec="${SEC}"]`);if(n)n.focus({preventScroll:true})});
   const sw=$('.secsw'),on=sw.querySelector('.on');sw.scrollLeft=on.offsetLeft-sw.offsetLeft-(sw.clientWidth-on.offsetWidth)/2;
   bindResume();SH.greetBind({text:greet0},()=>renderPath());
-  SH.pathWatch($('.path'));
+  SH.pathWatch($('.trails'));
 }
 const NEW_URL='';
 function newBanner(){if(window.MODO_PUB||!NEW_URL)return'';return`<div class="card resume"><b>Тренажёр переехал на новый адрес</b><span class="small muted">Открывай новую версию. Чтобы перенести прогресс: вкладка «Я» → «Для родителей» → резервная копия, а на новом адресе — «Восстановить».</span><a class="btn" href="${NEW_URL}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">Открыть новую версию тренажёра</a><span class="small" style="word-break:break-all;user-select:all">${NEW_URL}</span></div>`}
@@ -420,13 +427,13 @@ function nodeSheet(s,t){
     <h2>${esc(T.name)}</h2>
     <p class="muted">${st>=3?'Тема освоена! Повторение тоже даёт XP.':`Уровень ${st} из 3. Пройди урок, чтобы получить звезду.`}${s==='math'?' В уроке будут задачи с новыми числами.':''}</p>
     <button class="btn wide" id="sh-go">${st?'Урок · +XP':'Начать урок'}</button>
-    <button class="btn ghost wide" id="sh-tip">Правило</button>
+    ${T.set?'':'<button class="btn ghost wide" id="sh-tip">Правило</button>'}
     <button class="btn ghost wide" id="sh-x">Закрыть</button></div>`;
   document.body.appendChild(sc);
   const close=()=>sc.remove();
   sc.onclick=e=>{if(e.target===sc)close()};$('#sh-x').onclick=close;
   $('#sh-go').onclick=()=>{close();startTopicLesson(s,t)};
-  $('#sh-tip').onclick=()=>{close();showTip(s,t,false)};
+  if(!T.set)$('#sh-tip').onclick=()=>{close();showTip(s,t,false)};
 }
 
 /* ---------- RULES ---------- */
@@ -555,7 +562,7 @@ function buildTopicItems(s,t){
 function startTopicLesson(s,t){
   SEC=secOf(nkey(s,t));
   L={kind:'topic',s,t,title:topicInfo(s,t).name,queue:buildTopicItems(s,t),requeue:true};
-  if(!S.tips[nkey(s,t)])showTip(s,t,true);else runLesson(L);
+  if(!S.tips[nkey(s,t)]&&!topicInfo(s,t).set)showTip(s,t,true);else runLesson(L);
 }
 function startList(list,opt){L=Object.assign({queue:list,requeue:true},opt);runLesson(L);}
 function runLesson(l){
@@ -577,16 +584,17 @@ function qBody(o,open=true){
   return h;
 }
 function renderItem(){
+  if(L.queue[0].q.set)PR.mix(L.queue[0].q);
   saveLessonCur();
   const l=L,o=l.queue[0],q=o.q,T=topicInfo(o.s,o.topic),again=l.firstWrong.has(o);
   const pct=l.total?l.done/l.total*100:0;
   const tk=o.texts.map(t=>o.v+'-'+t.n).join(','),openText=tk!==l.lastText;l.lastText=tk;
   app().innerHTML=`${SH.lessonTop(SUBJ[o.s].name,l.done,l.total||1,`${Math.min(l.done+1,l.total)} из ${l.total}`)}
   <div class="s-${o.s}" style="display:flex;flex-direction:column;gap:14px">
-    <div class="row between"><span class="chip subj">${SUBJ[o.s].name} · ${esc(T.name)}</span>${l.combo>=2?`<span class="combo">${SH.I.fire}${l.combo}</span>`:''}${again?'<span class="retry">Ещё раз</span>':o.gen?'<span class="chip fresh">новая задача</span>':''}</div>
+    <div class="row between"><span class="chip subj">${SUBJ[o.s].name} · ${esc(T.name)}</span>${l.combo>=2?`<span class="combo">${SH.I.fire}${l.combo}</span>`:''}${again?'<span class="retry">Ещё раз</span>':o.gen&&!q.set?'<span class="chip fresh">новая задача</span>':''}</div>
     ${qBody(o,openText)}
     <div class="opts">${['A','B','C','D'].map(k=>`<button class="opt" id="opt-${k}" data-l="${k}" aria-pressed="false"><span class="L">${k}</span><span>${esc(q.opts[k])}</span></button>`).join('')}</div>
-    <button class="btn ghost hintbtn" id="l-tip">${I.bulb}<span id="l-tipt">Подсказка</span></button>
+    ${q.set?'':`<button class="btn ghost hintbtn" id="l-tip">${I.bulb}<span id="l-tipt">Подсказка</span></button>`}
     <div id="tipbox"></div>
   </div>`;
   const cb=$('#checkbar');cb.hidden=false;cb.className='checkbar s-'+o.s;
@@ -595,7 +603,7 @@ function renderItem(){
   app().querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(l.checked)return;l.sel=b.dataset.l;app().querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#l-check').disabled=false;});
   $('#l-check').onclick=check;
   $('#quit').onclick=quitLesson;
-  $('#l-tip').onclick=()=>{l.hint++;$('#tipbox').innerHTML=hintHTML(o,l.hint);if(l.hint>=2)$('#l-tip').remove();else $('#l-tipt').textContent='Показать решение';};
+  if(!q.set)$('#l-tip').onclick=()=>{l.hint++;$('#tipbox').innerHTML=hintHTML(o,l.hint);if(l.hint>=2)$('#l-tip').remove();else $('#l-tipt').textContent='Показать решение';};
   window.scrollTo(0,0);
 }
 const PRAISE0=['Отлично!','Верно!','Супер!','Так держать!','Здорово!','Молодец!'];
@@ -612,7 +620,7 @@ function check(){
   const T=topicInfo(o.s,o.topic),cb=$('#checkbar');cb.className='checkbar '+(ok?'ok':'bad');
   $('#checkin').innerHTML=`${SH.verdict(ok,ok?esc(pick(PRAISEL()))+(l.combo>=3?' '+l.combo+' подряд!':''):'Давай посмотрим вместе')}${ok?`<div class="xp-line">+${gain} XP</div>`:`<div class="v ans">Правильный ответ: ${q.a}</div>`}
    ${ok?`<div class="why">${esc(q.why)}</div>`:solutionHTML(o)}
-   ${ok?'':`<div class="rulebox"><span class="lbl">Правило</span>${T.rule}</div>${l.requeue?'<div class="small muted">Эта задача вернётся в конце урока.</div>':''}`}
+   ${ok?'':`${q.set?'':`<div class="rulebox"><span class="lbl">Правило</span>${T.rule}</div>`}${l.requeue?'<div class="small muted">Эта задача вернётся в конце урока.</div>':''}`}
    <button class="btn wide" id="l-next">Дальше</button>`;
   $('#l-next').onclick=()=>{
     const cur=l.queue.shift();

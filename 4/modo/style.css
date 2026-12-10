@@ -74,6 +74,8 @@ nav.tabs button{position:relative}
 .ds .checkbar .v.ans{font-size:1.05rem;font-weight:800;color:var(--ink)}
 .why{font-size:1rem}
 .why.steps{white-space:pre-line}
+.ds .trail+.trail{margin-top:22px}
+.ds .trail .topic:not(:has(.t-btn)) .t-sub{max-width:100%}
 
 /* правила, подсказки, решение в столбик */
 .rulebox,.rule,.ex,.trap,.sol,.colbox{border-radius:var(--r-md);padding:12px 14px}

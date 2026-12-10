@@ -34,6 +34,15 @@ for(let run=0;run<RUNS;run++)for(const t of P.ids){
     if(!q.why||!q.plan)err('нет подсказки или решения');
   }
 }
+// естествознание: вопросы и объяснения совпадают с набором, верный вариант остаётся верным после перемешивания
+const SCI=require('../4/modo/science.js'),seen={};
+for(let run=0;run<RUNS;run++)for(const t of SCI){
+  const list=P.items(t.id);if(list.length!==t.questions.length)bad.push([t.id,'вопросов '+list.length]);
+  for(const o of list){const x=t.questions.find(x=>x.q===o.q.q),right=x.options.filter(v=>v.ok);
+    P.mix(o.q);const vals=Object.values(o.q.opts);seen[o.q.a]=(seen[o.q.a]||0)+1;
+    if(right.length!==1||o.q.opts[o.q.a]!==right[0].t||o.q.why!==x.why||vals.length!==4||new Set(vals).size!==4||x.options.some(v=>!vals.includes(v.t)))bad.push([t.id,'не совпало с набором',x.q]);}
+}
+console.log('Естествознание, тем:',SCI.length,'вопросов:',SCI.reduce((n,t)=>n+t.questions.length,0),'позиция верного:',seen);
 console.log('Прогонов:',RUNS,'заданий по темам:',count);
 if(bad.length){console.log('ОШИБКИ:',bad.length);bad.slice(0,15).forEach(b=>console.log(b.join(' · ')));process.exit(1)}
 console.log('Все проверки пройдены.');

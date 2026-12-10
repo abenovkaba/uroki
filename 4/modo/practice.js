@@ -132,6 +132,16 @@ const TOPICS={
    trap:'Нельзя вычитать время как обычные числа: 1625 − 1550 — это не минуты.',
    make:()=>shuffle([false,false,false,false,false,true,true,true]).map(schedule)}
 };
-const api={ids:Object.keys(TOPICS),has:t=>Object.prototype.hasOwnProperty.call(TOPICS,t),info:t=>TOPICS[t],items:t=>TOPICS[t].make()};
+/* ---------- естествознание: готовый набор из science.js, без правила и подсказки — вспоминаем сами ---------- */
+const SCI=typeof module!=='undefined'&&module.exports?require('./science.js'):root.MODO_SCIENCE;
+// варианты в новом порядке; вызывается при каждом показе вопроса
+function mix(q){
+  const right=q.opts[q.a],all=shuffle(Object.values(q.opts)),L=['A','B','C','D'];
+  q.opts={};all.forEach((x,j)=>q.opts[L[j]]=x);q.a=L[all.indexOf(right)];return q;
+}
+const sciItem=(t,x,i)=>({gen:true,s:'sci',topic:t,id:null,texts:[],q:mix({n:i+1,q:x.q,extra:[],opts:{A:x.options.find(o=>o.ok).t,...Object.fromEntries(x.options.filter(o=>!o.ok).map((o,j)=>[['B','C','D'][j],o.t]))},a:'A',why:x.why,cols:[],set:true})});
+SCI.forEach(t=>{TOPICS[t.id]={name:t.name,set:true,make:()=>shuffle(t.questions).map((x,i)=>sciItem(t.id,x,i))}});
+const sci=SCI.map(t=>t.id),math=Object.keys(TOPICS).filter(t=>!sci.includes(t));
+const api={ids:math,sci,mix,has:t=>Object.prototype.hasOwnProperty.call(TOPICS,t),info:t=>TOPICS[t],items:t=>TOPICS[t].make()};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MODO_PRACTICE=api;
 })(typeof window!=='undefined'?window:this);
