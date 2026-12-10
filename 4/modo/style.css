@@ -73,6 +73,7 @@ nav.tabs button{position:relative}
 .xp-line{font-weight:800;font-size:.95rem;color:var(--ink-2)}
 .ds .checkbar .v.ans{font-size:1.05rem;font-weight:800;color:var(--ink)}
 .why{font-size:1rem}
+.why.steps{white-space:pre-line}
 
 /* правила, подсказки, решение в столбик */
 .rulebox,.rule,.ex,.trap,.sol,.colbox{border-radius:var(--r-md);padding:12px 14px}

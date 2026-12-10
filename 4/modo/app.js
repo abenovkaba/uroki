@@ -73,13 +73,15 @@ const SCI_TOPICS=[
  {name:'Правильный опыт',rule:'Честный опыт: меняем <b>только одно условие</b>, всё остальное одинаково. Опыт <b>повторяют несколько раз</b>. Странный результат — <b>перепроверяют</b>.',ex:'Один раз сравнили полив → нужно повторить на нескольких одинаковых участках.',trap:'Если поменять сразу два условия, непонятно, что повлияло.'}
 ];
 function topicOf(s,q){ if(s==='read')return readTopic(q); return String(q.n-1); }
-function topicInfo(s,t){ if(s==='read')return READ_TOPICS.find(x=>x.id===t); return (s==='math'?MATH_TOPICS:SCI_TOPICS)[+t]; }
+const PR=window.MODO_PRACTICE; // «Повторение к МОДО» — practice.js
+function topicInfo(s,t){ if(PR.has(t))return PR.info(t); if(s==='read')return READ_TOPICS.find(x=>x.id===t); return (s==='math'?MATH_TOPICS:SCI_TOPICS)[+t]; }
 function topicList(s){ return s==='read'?READ_TOPICS.map(x=>x.id):Array.from({length:20},(_,i)=>String(i)); }
 
 
 
 /* ---------- path units ---------- */
 const UNITS=[
+ {s:'math',title:'Повторение к МОДО',t:PR.ids,practice:true},
  {s:'math',title:'Числа и действия',t:['0','1','2','3','4','5']},
  {s:'read',title:'Ищем ответ в тексте',t:['fact','why','word','hero']},
  {s:'sci',title:'Живая природа',t:['2','3','4','0','1']},
@@ -106,7 +108,7 @@ const GC={q:[],ready:false,init:false};
 function track(p){try{if(SH.TAG&&SH.TAG!=='none')p+='/'+SH.TAG; /* метка класса ?c= — последним сегментом, как в других темах; без метки событие прежнее */ window.__urokiTrack&&window.__urokiTrack.push(p);if(!window.MODO_GC)return;const w=window.goatcounter;if(GC.ready&&w&&w.count)w.count({path:p,event:true});else if(GC.q.length<50)GC.q.push(p)}catch(e){}}
 function initGC(){try{if(!window.MODO_GC||GC.init)return;GC.init=true;const sc=document.createElement('script');sc.async=true;sc.dataset.goatcounter='https://'+window.MODO_GC+'.goatcounter.com/count';sc.dataset.goatcounterSettings=JSON.stringify({allow_local:false});sc.src='https://gc.zgo.at/count.js';
   sc.onload=()=>{try{GC.ready=true;GC.q.splice(0).forEach(p=>window.goatcounter.count({path:p,event:true}))}catch(e){}};sc.onerror=()=>{GC.q.length=0};document.head.appendChild(sc)}catch(e){}}
-const scopeL=l=>l.kind==='topic'?'lesson-'+l.s:l.kind==='err'?'errors':'test/'+(l.subj||'full');
+const scopeL=l=>l.kind==='topic'?'lesson-'+(PR.has(l.t)?'practice':l.s):l.kind==='err'?'errors':'test/'+(l.subj||'full');
 const scopeE=e=>e.v==='mix'?(e.subj||'full'):'variant';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}SH.setStars('modo',totalStars());}
 const totalStars=()=>Object.values(S.stars||{}).reduce((a,b)=>a+(+b||0),0);
@@ -330,7 +332,8 @@ function statsBar(){const st=streak(),done=(S.days[today()]||0)>0;
   return`<div class="chips"><span class="chip fire ${done?'':'off'}" title="Дней подряд">${SH.I.fire}${st}<small>${plural(st,'день','дня','дней')}</small></span><span class="chip gold" title="Очки опыта">${I.gem}${F(S.xp)}<small>XP</small></span></div>`}
 
 /* ---------- badges ---------- */
-const allStars=(s,n)=>UNITS.filter(u=>u.s===s).every(u=>u.t.every(t=>starsOf(s,t)>=n));
+const CORE=()=>UNITS.filter(u=>!u.practice);
+const allStars=(s,n)=>CORE().filter(u=>u.s===s).every(u=>u.t.every(t=>starsOf(s,t)>=n));
 const BADGES=[
  {id:'first',ic:'1',c:'#2F6BEA',name:'Первый урок',d:'Пройди любой урок',ok:()=>S.lessons>=1},
  {id:'perfect',ic:'✓',c:'#14925F',name:'Без ошибок',d:'Урок без единой ошибки',ok:()=>S.perfect>=1},
@@ -382,12 +385,12 @@ function curIn(u,rec){
 function renderPath(){
   const rec=recommended();if(SEC==null)SEC=rec?secOf(rec):0;
   const u=UNITS[SEC],cur=curIn(u,rec),done=u.t.filter(t=>starsOf(u.s,t)>=1).length,dx=S.days[today()]||0;
-  const tAll=UNITS.flatMap(x=>x.t.map(t=>nkey(x.s,t))),tDone=tAll.filter(k=>(S.stars[k]||0)>=1).length;
+  const tAll=CORE().flatMap(x=>x.t.map(t=>nkey(x.s,t))),tDone=tAll.filter(k=>(S.stars[k]||0)>=1).length;
   app().innerHTML=SH.topbar(SH.backLink(SH.link('../'),'4 класс','back'),statsBar())+SH.greet({text:greet0()})+newBanner()+resumeCard()+`
   <div class="secsw scroll" role="group" aria-label="Разделы">${UNITS.map((x,i)=>`<button type="button" class="${i===SEC?'on':''}" data-sec="${i}" aria-pressed="${i===SEC}">${esc(x.title)} <span>${x.t.length}</span></button>`).join('')}</div>
   <div class="trail s-ma">
   ${SH.topicCard({subj:SUBJCLS[u.s],h:'h2',icon:SH.I.book,sub:SUBJ[u.s].name,title:esc(u.title),meta:`Пройдено ${done} из ${u.t.length} тем · цель дня ${Math.min(dx,S.goal)}/${S.goal} XP`,
-    extra:`<button type="button" class="t-btn" data-rules="${u.s}">Правила</button>`})}
+    extra:u.practice?'':`<button type="button" class="t-btn" data-rules="${u.s}">Правила</button>`})}
   <div class="path">${u.t.map((t,i)=>{const st=starsOf(u.s,t),T=topicInfo(u.s,t),isCur=t===cur,cls=isCur?'is-current':st>=1?'is-done':'is-open';
     const node=isCur?PLAY:st>=1?SH.I.ok:`<span class="nlbl">${i+1}</span>`;
     return`<button type="button" class="pstep ${cls}" id="node-${u.s}-${t}" data-lv="${u.s}-${t}" data-node="${nkey(u.s,t)}" aria-label="${esc(T.name)}: звёзд ${st} из 3">
@@ -520,11 +523,11 @@ function colFor(o){
   return`<div class="colbox"><div class="lbl">${title}: ${F(o.a)} ${o.op} ${F(o.b)} = ${F(o.c)}</div><div class="colscroll">${r.html}</div>${r.note?`<div class="small muted">${esc(r.note)}</div>`:''}</div>`;
 }
 function solutionHTML(o){
-  const cols=findOps(o.q.why).filter(worthCol);
-  return`<div class="why">${esc(o.q.why)}</div>${cols.length?`<div class="cols">${cols.map(colFor).join('')}</div>`:''}`;
+  const cols=(o.q.cols||findOps(o.q.why)).filter(worthCol); // у задач повторения действия заданы явно
+  return`<div class="why${o.q.plan?' steps':''}">${esc(o.q.why)}</div>${cols.length?`<div class="cols">${cols.map(colFor).join('')}</div>`:''}`;
 }
 function hintHTML(o,step){
-  const T=topicInfo(o.s,o.topic);let h=`<div class="rule"><span class="lbl">С чего начать</span>${T.rule}</div>`;
+  const T=topicInfo(o.s,o.topic);let h=`<div class="rule"><span class="lbl">С чего начать</span>${o.q.plan||T.rule}</div>`;
   if(step>=2)h+=`<div class="sol"><span class="lbl">Решение</span>${solutionHTML(o)}</div>`;
   return h;
 }
@@ -542,6 +545,7 @@ function showTip(s,t,thenStart){
   $('#tp-go').onclick=()=>{S.tips[nkey(s,t)]=1;save();if(thenStart)runLesson(L);else startTopicLesson(s,t)};
 }
 function buildTopicItems(s,t){
+  if(PR.has(t))return PR.items(t);
   const bank=ALL.filter(o=>o.s===s&&o.topic===t),fresh=shuffle(bank.filter(notOk)),done=shuffle(bank.filter(o=>!notOk(o)));
   if(s==='math'){const it=fresh.slice(0,3);while(it.length<6)it.push(genItem(+t));return shuffle(it);}
   const n=s==='read'?5:6;let it=fresh.slice(0,n);if(it.length<n)it=it.concat(done.slice(0,n-it.length));
@@ -811,7 +815,7 @@ function renderMe(){
   const vals=week.map(w=>S.days[w.k]||0),mx=Math.max(S.goal,...vals),dn=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
   const H=120,bw=26,gp=16;let g=`<line x1="0" x2="${7*(bw+gp)}" y1="${H-20-(S.goal/mx)*(H-40)}" y2="${H-20-(S.goal/mx)*(H-40)}" stroke="var(--ok)" stroke-dasharray="4 4" stroke-width="1.5"/>`;
   vals.forEach((v,i)=>{const h=v/mx*(H-40),x=gp/2+i*(bw+gp);g+=`<rect x="${x}" y="${H-20-h}" width="${bw}" height="${Math.max(h,2)}" rx="5" fill="${v>=S.goal?'var(--gold)':v?'var(--accent)':'var(--line)'}"/>${v?`<text x="${x+bw/2}" y="${H-25-h}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${v}</text>`:''}<text x="${x+bw/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="var(--muted)">${dn[week[i].d.getDay()]}</text>`});
-  const sub=s=>{const all=UNITS.filter(u=>u.s===s).flatMap(u=>u.t);return{n:all.reduce((a,t)=>a+starsOf(s,t),0),max:all.length*3}};
+  const sub=s=>{const all=CORE().filter(u=>u.s===s).flatMap(u=>u.t);return{n:all.reduce((a,t)=>a+starsOf(s,t),0),max:all.length*3}};
   app().innerHTML=SH.topbar('<h1 class="brand">Мой прогресс</h1>')+`<div id="name"></div><div class="sync muted"><span>Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство — «Резервная копия» ниже.</span></div>
   <div class="tiles"><div class="tile"><span class="h">Дней подряд</span><span class="b">${st}</span></div><div class="tile"><span class="h">Всего XP</span><span class="b">${F(S.xp)}</span></div><div class="tile"><span class="h">Уровень</span><span class="b">${lvl}</span></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>До уровня ${lvl+1}</b><span class="small muted">${into} / 150 XP</span></div><div class="pbar"><i style="width:${into/150*100}%;background:var(--accent)"></i></div></div>
