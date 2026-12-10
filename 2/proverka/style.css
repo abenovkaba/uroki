@@ -1,0 +1,18 @@
+/* «Проверь букву»: только то, чего нет в shell.css и lesson.css */
+.ds .trail .topic{min-height:0}
+.ds .trail .topic .t-title{font-size:1.65rem;max-width:100%;line-height:1.1;margin:6px 0 2px}
+.ds .trail .topic .t-meta{max-width:100%;font-size:.95rem}
+.ds .path .p-name{white-space:normal}
+.ds .secsw button{padding:6px 4px}
+@media (max-width:374px){.ds .secsw button{font-size:.82rem}}
+.rule{display:flex;flex-direction:column;gap:8px}
+.ds .rule p{margin:0}
+.rule dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
+.rule dt{font-weight:800;color:var(--rus)}
+.rule dd{margin:0}
+.who{display:flex;align-items:center;gap:10px}
+.who .ruru{flex:none}
+.bubble{background:var(--surface);border-radius:var(--r-md);box-shadow:var(--sh-1);padding:12px 14px;font-weight:700;margin:0}
+.yn{display:flex;gap:10px}
+.ds .yn .btn{flex:1;font-size:1rem;padding:10px 8px}
+.ds .helpbtn{align-self:center}
