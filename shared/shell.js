@@ -1,4 +1,4 @@
-/* Общая оболочка «Уроки»: имя, серия дней, звёзды, метка класса, аналитика, отчёт, озвучка.
+/* Общая оболочка RURU: имя, серия дней, звёзды, метка класса, аналитика, отчёт, озвучка.
    Подключается на каждой странице после config.js. Всё хранится только в этом браузере.
    Ключи localStorage начинаются с «uroki:», чтобы не пересекаться с modo4 (тот же адрес abenovkaba.github.io). */
 (function(){
@@ -132,22 +132,19 @@ function statsBar(topicId){
 }
 function plural(n,a,b,c){n=Math.abs(n)%100;const d=n%10;if(n>10&&n<20)return c;if(d>1&&d<5)return b;if(d===1)return a;return c}
 
-/* Блок имени: карточка «Как тебя зовут?» или фишка «Имя ✎». el — контейнер, onChange — что перерисовать. */
-function nameUI(el,onChange){
+/* Строка «Имя» на экране «Я»: только там имя и меняется. Имя общее для всех тем; onChange(имя) — после смены. */
+function nameRow(el,onChange){
   if(!el)return;let edit=false;
   function draw(){
     const nm=getName();
-    el.classList.toggle('namewide',!nm||edit);
-    if(!nm||edit){
-      el.innerHTML=`<div class="card namecard"><b>${nm?'Новое имя':'Как тебя зовут?'}</b><span class="small muted">Имя видно только на этом телефоне и никуда не отправляется.</span><div class="row" style="flex-wrap:nowrap"><input id="nm-in" class="nmin" maxlength="20" placeholder="Имя" autocomplete="given-name" value="${esc(nm)}"><button class="btn" id="nm-ok" type="button" style="padding:12px 16px">Готово</button></div></div>`;
-      const inp=el.querySelector('#nm-in'),ok=el.querySelector('#nm-ok');
-      const done=()=>{const v=inp.value.trim();if(!v&&!nm)return;if(v)setName(v);edit=false;draw();onChange&&onChange()};
-      ok.onclick=done;inp.onkeydown=e=>{if(e.key==='Enter')done();if(e.key==='Escape'&&nm){edit=false;draw()}};
-      if(edit){inp.focus();inp.select()}
-    }else{
-      el.innerHTML=`<button class="namechip" id="nm-chip" type="button" aria-label="Сменить имя">${esc(nm)} ✎</button>`;
-      el.querySelector('#nm-chip').onclick=()=>{edit=true;draw()};
-    }
+    el.innerHTML=`<div class="card namerow">${edit
+      ?`<label for="nm-in"><b>Имя</b></label><div class="row" style="flex-wrap:nowrap"><input id="nm-in" class="nmin" maxlength="20" placeholder="Имя" autocomplete="given-name" value="${esc(nm)}"><button type="button" class="btn" id="nm-ok">Готово</button></div>`
+      :`<div class="nr-view"><span class="nr-t"><b>Имя</b><span class="nr-v">${nm?esc(nm):'не указано'}</span></span><button type="button" class="btn ghost" id="nm-edit">Изменить</button></div>`}</div>`;
+    if(edit){
+      const inp=el.querySelector('#nm-in'),done=()=>{const v=inp.value.trim().slice(0,20);edit=false;if(v){setName(v);LS.set('met','1')}draw();if(v&&onChange)onChange(v)};
+      el.querySelector('#nm-ok').onclick=done;inp.onkeydown=e=>{if(e.key==='Enter')done();if(e.key==='Escape'){edit=false;draw()}};
+      inp.focus();inp.select();
+    }else el.querySelector('#nm-edit').onclick=()=>{edit=true;draw()};
   }
   draw();
 }
@@ -274,16 +271,19 @@ function chips(topicId,stars){
   const st=streak(topicId),on=activeToday(topicId),s=stars!=null?stars:topicId?starsOf(topicId):totalStars();
   return`<div class="chips"><span class="chip fire ${on?'':'off'}" title="Дней подряд">${I.fire}${st}<small>${plural(st,'день','дня','дней')}</small></span><span class="chip gold" title="Звёзды">${I.star('var(--gold)')}${s}</span></div>`;
 }
+// надпись продукта: одна на все страницы (потом здесь её заменит нарисованный знак), ведёт на главную
+const ROOT=SHARED?new URL('../',SHARED).href:'./';
+const brand=o=>`<a class="logo" href="${esc(link(ROOT))}" aria-label="RURU — на главную">${o&&o.back?I.back:''}<span>RURU</span></a>`;
 // верхняя строка: слева «назад» или название, справа фишки
 const topbar=(left,right)=>`<div class="topbar">${left||'<span></span>'}${right||''}</div>`;
 const backLink=(href,text,id)=>`<a class="back"${id?` id="${id}"`:''} href="${esc(href)}">${I.back}${esc(text)}</a>`;
-/* Приветствие: крупный заголовок слева, крупный Руру справа. Без title — «Привет, Имя!» с ✎ (или «Привет!» и «Как тебя зовут?»).
+/* Приветствие: крупный заголовок слева, крупный Руру справа. Без title — «Привет, Имя!» (или «Привет!» и «Как тебя зовут?»). Сменить имя можно только в «Я».
    Ввод имени открывается в #name сразу под приветствием. */
 // первый вход (нет имени и знакомства ещё не было): Руру представляется, ввод имени открыт сразу; показывается один раз (uroki:met)
 const introNow=()=>!getName()&&!LS.get('met');
 const greetHead=()=>{const nm=getName();
   if(!nm&&introNow())return`<h1 class="g-bub" id="g-intro">Привет! Я&nbsp;Руру.<br>Давай учиться вместе!</h1>`;
-  return nm?`<h1 class="g-h">Привет, ${esc(nm)}!<button type="button" class="g-edit" id="g-edit" aria-label="Сменить имя">${I.pen}</button></h1>`
+  return nm?`<h1 class="g-h">Привет, ${esc(nm)}!</h1>`
     :`<h1 class="g-h">Привет!</h1><button type="button" class="g-ask" id="g-edit">Как тебя зовут?</button>`};
 const greetTxt=o=>(o.title?`<h1 class="g-h">${o.title}</h1>`:greetHead())+(o.text?`<p class="g-p">${o.text}</p>`:'');
 function greet(o){o=o||{};
@@ -368,6 +368,6 @@ function dock(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',dock);else dock();
 
 window.U={pathWatch,LS,getJ,setJ,TAG,link,track,ev,initGC,logDay,streak,activeToday,setStars,starsOf,totalStars,getName,setName,
-  TTS,voiceOn,autoSpeakOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameUI,hello,dayKey,
+  TTS,voiceOn,autoSpeakOn,setVoice,canSpeak,speak,stop,$,esc,toast,copyOut,mascot,I,starRow,statsBar,plural,nameRow,hello,dayKey,brand,
   ruru,ruruMood,ruruLook,ruruPose,chips,topbar,backLink,greet,greetBind,topicCard,lessonTop,verdict,proud,hintSay};
 })();

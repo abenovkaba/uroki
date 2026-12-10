@@ -405,17 +405,6 @@ const NEW_URL='';
 function newBanner(){if(window.MODO_PUB||!NEW_URL)return'';return`<div class="card resume"><b>Тренажёр переехал на новый адрес</b><span class="small muted">Открывай новую версию. Чтобы перенести прогресс: вкладка «Я» → «Для родителей» → резервная копия, а на новом адресе — «Восстановить».</span><a class="btn" href="${NEW_URL}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">Открыть новую версию тренажёра</a><span class="small" style="word-break:break-all;user-select:all">${NEW_URL}</span></div>`}
 const NAME=()=>SH.getName()||(S.name||'').trim();
 if(!SH.getName()&&(S.name||'').trim()){SH.setName(S.name);SH.LS.set('met','1')} // имя из старого МОДО — в общее имя, знакомство не повторяем
-function greet(){return(NAME()?'Привет, '+esc(NAME())+'! ':'Привет! ')+greet0()}
-let nameEdit=false;
-function nameChip(){
-  if(nameEdit)return`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="nm-in2" class="nmin" maxlength="20" value="${esc(NAME())}" placeholder="Имя" style="width:10em"><button class="btn" id="nm-ok2" style="padding:10px 14px">OK</button></div>`;
-  if(!NAME())return'';
-  return`<button id="nm-chip" aria-label="Сменить имя" style="margin-top:6px;border:2px solid var(--line);background:var(--card,transparent);color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;cursor:pointer">${esc(NAME())} ✎</button>`}
-function bindChip(){
-  const c=$('#nm-chip');if(c)c.onclick=()=>{nameEdit=true;renderPath();const i=$('#nm-in2');if(i){i.focus();i.select()}};
-  const b=$('#nm-ok2');if(b){const go2=()=>{const v=$('#nm-in2').value.trim().slice(0,20);if(v){S.name=v;save()}nameEdit=false;renderPath()};b.onclick=go2;$('#nm-in2').onkeydown=e=>{if(e.key==='Enter')go2();if(e.key==='Escape'){nameEdit=false;renderPath()}}}}
-function nameCard(){if(NAME())return'';return`<div class="card resume"><b>Как тебя зовут?</b><span class="small muted">Имя увидишь только ты — оно хранится в этом браузере.</span><div class="row" style="flex-wrap:nowrap"><input id="nm-in" class="nmin" maxlength="20" placeholder="Имя" autocomplete="given-name"><button class="btn" id="nm-ok" style="padding:12px 16px">Готово</button></div></div>`}
-function bindName(after){const b=$('#nm-ok');if(!b)return;const go2=()=>{const v=$('#nm-in').value.trim().slice(0,20);if(!v)return;S.name=v;save();after()};b.onclick=go2;$('#nm-in').onkeydown=e=>{if(e.key==='Enter')go2()};}
 function greet0(){const d=S.days[today()]||0,st=streak();
   if(!S.lessons)return'Начнём с первой темы — это быстро!';
   if(d>=S.goal)return`Цель дня выполнена! ${st>1?'Серия: '+st+' '+plural(st,'день','дня','дней')+' подряд.':''} Можно ещё урок?`;
@@ -823,7 +812,7 @@ function renderMe(){
   const H=120,bw=26,gp=16;let g=`<line x1="0" x2="${7*(bw+gp)}" y1="${H-20-(S.goal/mx)*(H-40)}" y2="${H-20-(S.goal/mx)*(H-40)}" stroke="var(--ok)" stroke-dasharray="4 4" stroke-width="1.5"/>`;
   vals.forEach((v,i)=>{const h=v/mx*(H-40),x=gp/2+i*(bw+gp);g+=`<rect x="${x}" y="${H-20-h}" width="${bw}" height="${Math.max(h,2)}" rx="5" fill="${v>=S.goal?'var(--gold)':v?'var(--accent)':'var(--line)'}"/>${v?`<text x="${x+bw/2}" y="${H-25-h}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${v}</text>`:''}<text x="${x+bw/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="var(--muted)">${dn[week[i].d.getDay()]}</text>`});
   const sub=s=>{const all=UNITS.filter(u=>u.s===s).flatMap(u=>u.t);return{n:all.reduce((a,t)=>a+starsOf(s,t),0),max:all.length*3}};
-  app().innerHTML=SH.topbar('<h1 class="brand">Мой прогресс</h1>')+`<div class="sync muted"><span>Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство — «Резервная копия» ниже.</span></div>
+  app().innerHTML=SH.topbar('<h1 class="brand">Мой прогресс</h1>')+`<div id="name"></div><div class="sync muted"><span>Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство — «Резервная копия» ниже.</span></div>
   <div class="tiles"><div class="tile"><span class="h">Дней подряд</span><span class="b">${st}</span></div><div class="tile"><span class="h">Всего XP</span><span class="b">${F(S.xp)}</span></div><div class="tile"><span class="h">Уровень</span><span class="b">${lvl}</span></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>До уровня ${lvl+1}</b><span class="small muted">${into} / 150 XP</span></div><div class="pbar"><i style="width:${into/150*100}%;background:var(--accent)"></i></div></div>
   <div class="card"><div class="eyebrow">XP за неделю · пунктир — цель дня</div><svg viewBox="0 0 ${7*(bw+gp)} ${H}" role="img" aria-label="XP по дням">${g}</svg></div>
@@ -835,12 +824,11 @@ function renderMe(){
   <div class="card"><div class="eyebrow">Настройки</div>
    <div class="toggle"><span>Цель дня</span><div class="seg" id="goalseg">${[20,30,50].map(v=>`<button data-goal="${v}" aria-pressed="${S.goal===v}">${v} XP</button>`).join('')}</div></div>
    <div class="toggle"><span>Звуки</span><div class="seg">${[['1','Вкл'],['0','Выкл']].map(([v,l])=>`<button data-snd="${v}" aria-pressed="${(S.sound?'1':'0')===v}">${l}</button>`).join('')}</div></div>
-   <div class="toggle"><span>Имя</span><div class="row" style="flex-wrap:nowrap"><input id="nm-ed" class="nmin" maxlength="20" value="${esc(NAME())}" placeholder="Имя" style="width:9em"><button class="btn ghost" id="nm-save" style="padding:10px 12px">OK</button></div></div>
    <button class="btn ghost" id="m-rules">Все правила</button></div>`;
   app().querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.goal;save();renderMe()});
   app().querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{S.sound=b.dataset.snd==='1';save();renderMe();if(S.sound)sOk()});
   bindParent();
-  $('#nm-save').onclick=()=>{S.name=$('#nm-ed').value.trim().slice(0,20);if(S.name)SH.setName(S.name);save();renderMe()};
+  SH.nameRow($('#name'),v=>{S.name=v;save()});
   $('#m-rules').onclick=()=>go('rules');const ha=$('#h-all');if(ha)ha.onclick=()=>{histAll=!histAll;renderMe()};
 }
 

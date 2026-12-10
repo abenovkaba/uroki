@@ -1182,7 +1182,8 @@ function reportText(){
 function renderMe(){
   const all=allLevels(),done=all.filter(id=>lvState(id).done).length;
   const er=Object.entries(S.errs).sort((a,b)=>b[1]-a[1]).slice(0,12),hn=Object.entries(S.hints).sort((a,b)=>b[1]-a[1]).slice(0,12),et=errLine();
-  app().innerHTML=`<div class="topbar"><h1>Мой прогресс</h1><div id="name"></div></div>
+  app().innerHTML=`<div class="topbar"><h1>Мой прогресс</h1></div>
+  <div id="name"></div>
   <div class="tiles"><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${U.streak(TOPIC.id)}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${totalStars()}/${MAXSTARS()}</span></div><div class="tile" style="--tc:var(--accent)"><span class="h">Уровни</span><span class="b">${done}/${all.length}</span></div></div>
   ${D.sections.map(sec=>`<div class="card"><div class="eyebrow">${esc(sec.name)}</div>${sec.levels.map(id=>{const s=lvState(id);return`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span style="min-width:0"><b>${lvLabel(id)}. ${esc(D.levels[id].name)}</b><br><span class="small muted">${s.runs?'Лучший результат: '+s.best+'%':'Ещё не начат'}</span></span>${U.starRow(s.stars,3)}</div>`}).join('')}</div>`).join('')}
   ${er.length?`<div class="card"><div class="eyebrow">Где были ошибки</div><p>${er.map(([w,c])=>esc(w)+(c>1?` <span class="muted small">×${c}</span>`:'')).join('; ')}</p></div>`:''}
@@ -1194,7 +1195,7 @@ function renderMe(){
   ${U.TTS.avail?`<div class="card"><div class="row" style="justify-content:space-between"><b>Автоозвучка заданий</b><button type="button" class="btn ghost" id="voice" aria-pressed="${U.voiceOn()}">${U.voiceOn()?'Включена':'Выключена'}</button></div></div>`:''}
   <div class="card"><div class="row" style="justify-content:space-between"><b>Звуки</b><button type="button" class="btn ghost" id="sfx" aria-pressed="${sfxOn()}">${sfxOn()?'Включены':'Выключены'}</button></div></div>
   <p style="text-align:center"><a class="linkbtn" href="#teacher">Для учителя</a></p>`;
-  U.nameUI($('#name'),renderMe);
+  U.nameRow($('#name'));
   $('#rep').onclick=()=>U.copyOut(reportText(),'#rep-box','Отчёт скопирован. Вставь его в WhatsApp.');
   const v=$('#voice');if(v)v.onclick=()=>{U.setVoice(!U.voiceOn());renderMe()};
   $('#sfx').onclick=()=>{U.setJ('sfx',!sfxOn());renderMe();chime()};

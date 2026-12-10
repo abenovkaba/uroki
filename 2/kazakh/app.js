@@ -52,10 +52,10 @@ const learned=kz=>wsOf(kz).s>=3;
 const lnTitle=l=>`${l.n}-сабақ`;
 
 /* ---------- вкладки ---------- */
-const TABS=[['lessons','Уроки',I.path],['review','Повторить',IC.repeat],['dict','Словарь',I.book]];
+const TABS=[['lessons','Уроки',I.path],['review','Повторить',IC.repeat],['dict','Словарь',I.book],['me','Я',I.me]];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l,ic])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':''}>${ic}<span>${l}</span></button>`).join('')}
 function inLesson(on){document.body.classList.toggle('inlesson',on);$('#nav').hidden=on;if(!on)$('#checkbar').hidden=true}
-function go(t){tab=t;L=null;CUR=null;inLesson(false);renderTabs();({lessons:renderPath,review:renderReview,dict:renderDict})[t]();window.scrollTo(0,0)}
+function go(t){tab=t;L=null;CUR=null;inLesson(false);renderTabs();({lessons:renderPath,review:renderReview,dict:renderDict,me:renderMe})[t]();window.scrollTo(0,0)}
 
 /* ---------- УРОКИ ---------- */
 function greetText(){
@@ -104,6 +104,17 @@ function renderReview(){
    <button type="button" class="btn wide" data-mode="review">Повторить слабые слова</button>`:`<button type="button" class="btn wide" id="go-l">К урокам</button>`}</div>
   <div class="card kz-rev"><h2>Вперемешку</h2><p class="muted">Слова из разных уроков вперемешку.</p><button type="button" class="btn wide ghost" data-mode="mix">Играть</button></div>`;
   const g=$('#go-l');if(g)g.onclick=()=>go('lessons');
+}
+
+/* ---------- Я ---------- */
+function renderMe(){
+  const done=allLessons().filter(l=>l.words.length&&lsOf(l.id).runs),st=U.streak(TOPIC.id);
+  app().innerHTML=`<div class="topbar"><h1>Мой прогресс</h1></div>
+  <div id="name"></div>
+  <div class="tiles"><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${st}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${totalStars()}</span></div><div class="tile" style="--tc:var(--accent)"><span class="h">Уроков</span><span class="b">${done.length}</span></div></div>
+  <div class="card"><div class="eyebrow">Звёзды по урокам</div>${done.length?done.map(l=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span style="min-width:0"><b>${l.sec.n}.${l.n} · ${esc(l.name)}</b><br><span class="small muted">Лучший результат: ${lsOf(l.id).best}%</span></span>${U.starRow(lsOf(l.id).stars,3)}</div>`).join(''):'<p class="muted">Пройди урок — и здесь появятся его звёзды.</p>'}</div>
+  <div class="card"><div class="eyebrow">Все темы</div><p class="small">Звёзд во всех темах: <b>${U.totalStars()}</b> · дней подряд: <b>${U.streak()}</b></p></div>`;
+  U.nameRow($('#name'));
 }
 
 /* ---------- СЛОВАРЬ ---------- */

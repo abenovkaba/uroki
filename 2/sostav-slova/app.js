@@ -415,7 +415,8 @@ function renderMe(){
   const done=D.levels.filter((_,i)=>lvState(i).done).length;
   const er=Object.entries(S.errs).sort((a,b)=>b[1]-a[1]).slice(0,12),hn=Object.entries(S.hints).sort((a,b)=>b[1]-a[1]).slice(0,12);
   const list=a=>a.map(([w,c])=>esc(w)+(c>1?` <span class="muted small">×${c}</span>`:'')).join(', ');
-  app().innerHTML=`<div class="topbar"><h1>Мой прогресс</h1><div id="name"></div></div>
+  app().innerHTML=`<div class="topbar"><h1>Мой прогресс</h1></div>
+  <div id="name"></div>
   <div class="tiles"><div class="tile" style="--tc:var(--fire)"><span class="h">Дней подряд</span><span class="b">${U.streak(TOPIC.id)}</span></div><div class="tile" style="--tc:var(--gold)"><span class="h">Звёзды</span><span class="b">${totalStars()}/${MAXSTARS()}</span></div><div class="tile" style="--tc:var(--accent)"><span class="h">Уровни</span><span class="b">${done}/${D.levels.length}</span></div></div>
   <div class="card"><div class="eyebrow">Уровни</div>${D.levels.map((x,i)=>{const s=lvState(i);return`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span style="min-width:0"><b>${i+1}. ${esc(x.name)}</b><br><span class="small muted">${s.runs?'Лучший результат: '+s.best+'%':'Ещё не начат'}</span></span>${U.starRow(s.stars,3)}</div>`}).join('')}</div>
   ${er.length?`<div class="card"><div class="eyebrow">Слова, где были ошибки</div><p>${list(er)}</p></div>`:''}
@@ -424,7 +425,7 @@ function renderMe(){
   <div class="card"><div class="eyebrow">Для родителей</div><p class="small muted">Прогресс хранится только на этом телефоне. Нажми кнопку и вставь сообщение в WhatsApp учителю.</p>
    <button type="button" class="btn wide" id="rep">Скопировать отчёт</button><div id="rep-box"></div></div>
   <p style="text-align:center"><a class="linkbtn" href="#teacher">Для учителя</a></p>`;
-  U.nameUI($('#name'),renderMe);
+  U.nameRow($('#name'));
   $('#rep').onclick=()=>U.copyOut(reportText(),'#rep-box','Отчёт скопирован. Вставь его в WhatsApp.');
 }
 
